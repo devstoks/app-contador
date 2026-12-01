@@ -111,3 +111,31 @@ export function CycleBars({
     </figure>
   )
 }
+
+/** Linha pequena com área, para mostrar a tendência das últimas faturas no cartão. */
+export function Sparkline({
+  values,
+  color = 'currentColor',
+  width = 96,
+  height = 30,
+}: {
+  values: number[]
+  color?: string
+  width?: number
+  height?: number
+}) {
+  if (values.length < 2) return null
+  const max = Math.max(1, ...values)
+  const step = width / (values.length - 1)
+  const pts = values.map((v, i) => [i * step, height - 3 - (v / max) * (height - 6)] as const)
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const area = `${line} L${width},${height} L0,${height} Z`
+  const last = pts[pts.length - 1]!
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="overflow-visible">
+      <path d={area} fill={color} opacity={0.16} />
+      <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={last[0]} cy={last[1]} r={2.6} fill={color} />
+    </svg>
+  )
+}

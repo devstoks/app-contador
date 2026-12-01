@@ -26,6 +26,7 @@ import {
   type MonthKey,
 } from '@/lib/dates'
 import { CategoryIcon } from './icons'
+import { TourHint } from '@/tour/Tour'
 import { CardSwatch } from './CardFace'
 import { ME, PeoplePicker } from './PeoplePicker'
 import {
@@ -384,6 +385,10 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
         void submit()
       }}
     >
+      <TourHint step="expense">
+        Digite o valor, escolha o cartão e, em <b>De quem é o gasto</b>, toque na pessoa. O aviso verde no
+        fim mostra em qual fatura cai e quanto ela passa a te dever. Depois, <b>Salvar gasto</b>.
+      </TourHint>
       <MoneyInput hero value={amount} onChange={setAmount} autoFocus={!existing} ariaLabel="Valor do gasto" />
       <DescriptionInput value={description} onChange={onDescription} placeholder="Descrição" list="exp-known" />
       <datalist id="exp-known">

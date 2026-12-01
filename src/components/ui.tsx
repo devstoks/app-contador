@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
@@ -359,6 +360,36 @@ export function MonthSelect({
 
 /* ---------------- exibição ---------------- */
 
+/**
+ * O número "conta" até o valor novo (0,6 s, desacelerando no fim).
+ * Quem pediu para reduzir animações vê o valor direto.
+ */
+export function useCountUp(target: number, ms = 600): number {
+  const [shown, setShown] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = from.current
+    if (start === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = target
+      setShown(target)
+      return
+    }
+    let raf = 0
+    const t0 = performance.now()
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms)
+      const e = 1 - (1 - k) ** 3
+      const v = Math.round(start + (target - start) * e)
+      setShown(v)
+      from.current = v
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return shown
+}
+
 /** R$ 1.196,50 com os centavos menores (o número grande das telas). */
 export function BigAmount({
   value,
@@ -371,7 +402,8 @@ export function BigAmount({
   className?: string
   centsClassName?: string
 }) {
-  const text = brl(Math.abs(value))
+  const shown = useCountUp(value)
+  const text = brl(Math.abs(shown))
   const i = text.lastIndexOf(',')
   const whole = i > -1 ? text.slice(0, i) : text
   const cents = i > -1 ? text.slice(i) : ''
@@ -380,7 +412,7 @@ export function BigAmount({
       className={cx('num font-bold whitespace-nowrap', className)}
       style={{ fontSize: size, lineHeight: `${Math.round(size * 1.18)}px`, letterSpacing: -size * 0.027 }}
     >
-      {value < 0 && '−'}
+      {shown < 0 && '−'}
       {whole}
       <span className={centsClassName} style={{ fontSize: Math.round(size * 0.64) }}>
         {cents}

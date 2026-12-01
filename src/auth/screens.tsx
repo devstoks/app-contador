@@ -27,11 +27,70 @@ export function AuthFrame({
   top?: ReactNode
   className?: string
 }) {
+  // no celular: uma coluna. No computador: painel da marca à esquerda e o formulário à direita.
   return (
-    <main className="pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6">
-      <div className="flex h-12 items-center">{top}</div>
-      <div className={cx('flex flex-1 flex-col', className)}>{children}</div>
-    </main>
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(460px,560px)]">
+      <BrandPanel />
+      <main className="pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 lg:justify-center lg:py-12">
+        <div className="flex h-12 items-center">{top}</div>
+        <div className={cx('flex flex-1 flex-col lg:min-h-[560px] lg:flex-none', className)}>{children}</div>
+      </main>
+    </div>
+  )
+}
+
+/** Cartões de exemplo (boas-vindas e painel do computador). */
+function CardsIllustration({ className }: { className?: string }) {
+  return (
+    <div className={cx('relative mx-auto h-[230px] w-full max-w-[330px]', className)} aria-hidden>
+      <div className="bg-lavender text-ink absolute top-2 left-6 h-[150px] w-[250px] -rotate-[8deg] rounded-[24px] p-5">
+        <p className="text-[16px] font-bold">Inter</p>
+      </div>
+      <div className="bg-lime text-ink absolute top-[52px] right-2 flex h-[160px] w-[262px] rotate-[4deg] flex-col justify-between rounded-[24px] p-5 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]">
+        <p className="text-[16px] font-bold">Nubank</p>
+        <div>
+          <p className="text-[13px] opacity-70">Fatura de dezembro</p>
+          <p className="num text-[28px] leading-8 font-bold tracking-[-0.5px]">
+            R$ 1.196<span className="text-[18px] opacity-55">,50</span>
+          </p>
+          <p className="text-[13px] font-semibold">vence 10 dez</p>
+        </div>
+      </div>
+      <div className="bg-surface-2 absolute bottom-0 left-2 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 shadow-lg">
+        <span className="grid size-7 place-items-center rounded-full bg-[#E07AA3] text-[13px] font-bold text-black">M</span>
+        <span className="text-lime num text-[15px] font-semibold">+ R$ 115</span>
+      </div>
+    </div>
+  )
+}
+
+/** Lado esquerdo das telas de entrar no computador. */
+function BrandPanel() {
+  return (
+    <aside className="bg-surface/60 border-sep sticky top-0 hidden h-dvh flex-col justify-between border-r px-14 py-12 lg:flex">
+      <div className="flex items-center gap-2.5">
+        <img src="./favicon.svg" alt="" className="size-9 rounded-xl" />
+        <span className="text-[20px] font-bold tracking-[-0.3px]">Contador</span>
+      </div>
+      <div className="mx-auto w-full max-w-[520px]">
+        <CardsIllustration className="max-w-[360px] scale-110" />
+        <h2 className="mt-16 text-[44px] leading-[50px] font-bold tracking-[-1px]">Quem deve o quê, sem confusão.</h2>
+        <ul className="text-label-2 mt-6 space-y-3 text-[17px]">
+          {[
+            'Quanto pagar e até quando, fatura por fatura',
+            'Quem usa seu cartão e quanto te deve',
+            'O que você deve no cartão dos outros',
+            'Sincroniza no celular e no computador',
+          ].map((t) => (
+            <li key={t} className="flex items-center gap-3">
+              <span className="bg-lime size-2 shrink-0 rounded-full" aria-hidden />
+              {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-label-3 text-[13px]">Seus dados ficam na sua conta e só você vê.</p>
+    </aside>
   )
 }
 
@@ -122,39 +181,22 @@ function Notice({ children }: { children: ReactNode }) {
 export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; onSignin: () => void }) {
   return (
     <AuthFrame>
-      <div className="relative mx-auto mt-4 h-[230px] w-full max-w-[330px]" aria-hidden>
-        <div className="bg-lavender text-ink absolute top-2 left-6 h-[150px] w-[250px] -rotate-[8deg] rounded-[24px] p-5">
-          <p className="text-[16px] font-bold">Inter</p>
-        </div>
-        <div className="bg-lime text-ink absolute top-[52px] right-2 flex h-[160px] w-[262px] rotate-[4deg] flex-col justify-between rounded-[24px] p-5 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.6)]">
-          <p className="text-[16px] font-bold">Nubank</p>
-          <div>
-            <p className="text-[13px] opacity-70">Fatura de dezembro</p>
-            <p className="num text-[28px] leading-8 font-bold tracking-[-0.5px]">
-              R$ 1.196<span className="text-[18px] opacity-55">,50</span>
-            </p>
-            <p className="text-[13px] font-semibold">vence 10 dez</p>
-          </div>
-        </div>
-        <div className="bg-surface-2 absolute bottom-0 left-2 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 shadow-lg">
-          <span className="grid size-7 place-items-center rounded-full bg-[#E07AA3] text-[13px] font-bold text-black">M</span>
-          <span className="text-lime num text-[15px] font-semibold">+ R$ 115</span>
-        </div>
-      </div>
+      <CardsIllustration className="mt-4 lg:hidden" />
 
       {invitedBy && (
         <p className="bg-lime-soft text-lime mt-8 self-start rounded-full px-3 py-1.5 text-[14px] font-semibold">
           {invitedBy} te convidou para o Contador
         </p>
       )}
-      <h1 className={cx('text-[34px] leading-[40px] font-bold tracking-[-0.6px]', invitedBy ? 'mt-4' : 'mt-10')}>
-        Quem deve o quê, sem confusão.
+      <h1 className={cx('text-[34px] leading-[40px] font-bold tracking-[-0.6px]', invitedBy ? 'mt-4' : 'mt-10 lg:mt-0')}>
+        <span className="lg:hidden">Quem deve o quê, sem confusão.</span>
+        <span className="hidden lg:inline">Bem-vindo ao Contador</span>
       </h1>
       <p className="text-label-2 mt-3 text-[17px] leading-6">
         Suas faturas, o que cada pessoa te deve e o que você deve aos outros, cada coisa com a data
         certa.
       </p>
-      <div className="mt-auto space-y-3 pt-8 pb-4">
+      <div className="mt-auto space-y-3 pt-8 pb-4 lg:mt-0 lg:pt-10">
         <InstallCard tone="dark" />
         <Button variant="primary" size="lg" onClick={onSignup}>
           Criar conta

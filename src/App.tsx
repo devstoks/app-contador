@@ -4,13 +4,16 @@ import { StoreProvider, useStore } from '@/app/store'
 import { AuthGate, useAuth } from '@/auth/AuthGate'
 import { rememberAccount, rememberedAccount } from '@/auth/lock'
 import { Shell } from '@/components/Shell'
+import { TourProvider } from '@/tour/Tour'
 import { EntrySheet } from '@/components/EntrySheet'
 import { Toasts } from '@/components/Toasts'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import Home from '@/pages/Home'
 
 const Invoices = lazy(() => import('@/pages/Invoices'))
-const InvoiceDetail = lazy(() => import('@/pages/Invoices').then((m) => ({ default: m.InvoiceDetail })))
+const InvoiceDetail = lazy(() =>
+  import('@/pages/Invoices').then((m) => ({ default: m.InvoiceDetail })),
+)
 const People = lazy(() => import('@/pages/People'))
 const PersonDetail = lazy(() => import('@/pages/People').then((m) => ({ default: m.PersonDetail })))
 const Spending = lazy(() => import('@/pages/Spending'))
@@ -78,28 +81,30 @@ function AccountApp() {
         <ScrollTop />
         <MovedNotice />
         <RememberPhoto />
-        <Shell>
-          <RouteBoundary>
-            <Suspense fallback={null}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/faturas" element={<Invoices />} />
-                <Route path="/faturas/:id" element={<InvoiceDetail />} />
-                <Route path="/pessoas" element={<People />} />
-                <Route path="/pessoas/:id" element={<PersonDetail />} />
-                <Route path="/gastos" element={<Spending />} />
-                <Route path="/perfil" element={<Profile />} />
-                <Route path="/ajustes" element={<Settings />} />
-                {/* endereços da versão anterior */}
-                <Route path="/cartoes/*" element={<Navigate to="/faturas" replace />} />
-                <Route path="/lancamentos" element={<Navigate to="/gastos" replace />} />
-                <Route path="*" element={<Home />} />
-              </Routes>
-            </Suspense>
-          </RouteBoundary>
-        </Shell>
-        <EntrySheet />
-        <Toasts />
+        <TourProvider>
+          <Shell>
+            <RouteBoundary>
+              <Suspense fallback={null}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/faturas" element={<Invoices />} />
+                  <Route path="/faturas/:id" element={<InvoiceDetail />} />
+                  <Route path="/pessoas" element={<People />} />
+                  <Route path="/pessoas/:id" element={<PersonDetail />} />
+                  <Route path="/gastos" element={<Spending />} />
+                  <Route path="/perfil" element={<Profile />} />
+                  <Route path="/ajustes" element={<Settings />} />
+                  {/* endereços da versão anterior */}
+                  <Route path="/cartoes/*" element={<Navigate to="/faturas" replace />} />
+                  <Route path="/lancamentos" element={<Navigate to="/gastos" replace />} />
+                  <Route path="*" element={<Home />} />
+                </Routes>
+              </Suspense>
+            </RouteBoundary>
+          </Shell>
+          <EntrySheet />
+          <Toasts />
+        </TourProvider>
       </HashRouter>
     </StoreProvider>
   )

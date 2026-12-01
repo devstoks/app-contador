@@ -13,6 +13,7 @@ import { brl, sumCents } from '@/lib/money'
 import { dateShort, monthName } from '@/lib/dates'
 import { Page, PaperTitle } from '@/components/Shell'
 import { CategoryIcon } from '@/components/icons'
+import { TourHint } from '@/tour/Tour'
 import {
   Avatar,
   BackLink,
@@ -44,7 +45,7 @@ export default function People() {
     <>
       <div className="flex h-12 items-center justify-between">
         <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.6px]">Pessoas</h1>
-        <IconButton label="Adicionar pessoa" onClick={() => setAdding(true)}>
+        <IconButton label="Adicionar pessoa" data-tour="add-person" onClick={() => setAdding(true)}>
           <Plus size={22} />
         </IconButton>
       </div>
@@ -461,6 +462,9 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
         toast(person ? 'Pessoa atualizada' : `${saved.name} adicionada`)
       }}
     >
+      <TourHint step="person">
+        Escreva o nome. O celular é opcional: serve para mandar a cobrança pelo WhatsApp depois.
+      </TourHint>
       <div className="flex justify-center">
         <Avatar name={name || '?'} color={color} size={64} />
       </div>

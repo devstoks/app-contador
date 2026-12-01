@@ -23,6 +23,7 @@ import {
 } from '@/lib/dates'
 import { Page, PaperTitle } from '@/components/Shell'
 import { CardFace, CardSwatch } from '@/components/CardFace'
+import { TourHint } from '@/tour/Tour'
 import { CompositionBar } from '@/components/charts'
 import { CategoryIcon } from '@/components/icons'
 import {
@@ -79,7 +80,7 @@ export default function Invoices() {
     <>
       <div className="flex h-12 items-center justify-between">
         <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.6px]">Faturas</h1>
-        <IconButton label="Adicionar cartão" onClick={() => setEditing('new')}>
+        <IconButton label="Adicionar cartão" data-tour="add-card" onClick={() => setEditing('new')}>
           <Plus size={22} />
         </IconButton>
       </div>
@@ -619,6 +620,10 @@ function CardForm({ card, onClose }: { card?: Card; onClose: () => void }) {
         void submit()
       }}
     >
+      <TourHint step="card">
+        Coloque o nome (ex.: Nubank), deixe em <b>Meu</b> e preencha o dia que fecha e o dia que vence.
+        Depois toque em <b>Adicionar cartão</b>.
+      </TourHint>
       <div>
         <Label htmlFor="card-name">Nome</Label>
         <input

@@ -6,6 +6,7 @@ import { importBackup } from '@/db/backup'
 import { saveSettings } from '@/db/repo'
 import { isLocalAddress, shareInvite } from '@/app/invite'
 import { InstallCard } from '@/components/InstallCard'
+import { useTour } from '@/tour/Tour'
 import { deviceDataSummary, migrateDeviceData, type DeviceDataSummary } from '@/sync/migrate'
 import { syncNow, useSyncState } from '@/sync/sync'
 import { pendingCount } from '@/sync/engine'
@@ -19,6 +20,7 @@ export default function Profile() {
   const auth = useAuth()
   const sync = useSyncState()
   const navigate = useNavigate()
+  const tour = useTour()
   const fileRef = useRef<HTMLInputElement>(null)
   const [device, setDevice] = useState<DeviceDataSummary | null>(null)
   const [busy, setBusy] = useState(false)
@@ -172,6 +174,9 @@ export default function Profile() {
       <Group>
         <GroupRow onClick={() => navigate('/ajustes')} chevron>
           Ajustes, segurança e backup
+        </GroupRow>
+        <GroupRow onClick={tour.start} chevron>
+          Ver o tutorial de novo
         </GroupRow>
         {cloud && (
           <GroupRow onClick={() => void auth.signOut()} danger>

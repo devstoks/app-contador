@@ -69,6 +69,34 @@ export function useAuth(): AuthCtx {
   return c
 }
 
+/*
+  Recarregar a página (atualização do app, F5) dentro de 1 minuto de uso não pede o PIN de novo.
+  Fica na sessionStorage: some quando a aba/app é fechado, então abrir o app do zero sempre pede.
+*/
+const ACTIVE_KEY = 'contador.activeAt'
+function markActive() {
+  try {
+    sessionStorage.setItem(ACTIVE_KEY, String(Date.now()))
+  } catch {
+    /* sem armazenamento */
+  }
+}
+function forgetActive() {
+  try {
+    sessionStorage.removeItem(ACTIVE_KEY)
+  } catch {
+    /* sem armazenamento */
+  }
+}
+function recentlyActive(): boolean {
+  try {
+    const t = Number(sessionStorage.getItem(ACTIVE_KEY) || 0)
+    return t > 0 && Date.now() - t < lock.LOCK_AFTER_MS
+  } catch {
+    return false
+  }
+}
+
 const redirectTo = () => `${location.origin}${location.pathname}`
 
 /** Mensagens do Supabase em português, com o que fazer. */
@@ -138,15 +166,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setAttemptsLeft(lock.MAX_ATTEMPTS - lock.failCount(u.id))
     if (how === 'recovery') setScreen({ name: 'new-password' })
     else if (!lock.hasPin(u.id)) setScreen({ name: 'set-pin', reason: 'first' })
-    else if (how === 'password') setScreen({ name: 'ready' })
+    else if (how === 'password' || recentlyActive()) setScreen({ name: 'ready' })
     else setScreen({ name: 'locked' })
   }, [])
 
-  const leave = useCallback(async (notice?: string, forget = false, wipe = false) => {
+  /**
+   * Sai da conta. O PIN deste aparelho continua guardado (ao entrar de novo com a senha não pede
+   * para criar outro), a não ser que `dropPin` (esqueceu o PIN / errou demais), outra conta ou apagar tudo.
+   */
+  const leave = useCallback(async (notice?: string, forget = false, wipe = false, dropPin = false) => {
     const acc = accountRef.current
     leavingRef.current = true
     stopSync()
-    if (acc) lock.clearLock(acc.id)
+    forgetActive()
+    if (acc && (dropPin || forget || wipe)) lock.clearLock(acc.id)
     if (forget) lock.forgetAccount()
     setAccount(null)
     accountRef.current = null
@@ -211,6 +244,25 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
   }, [enter])
 
+  /* ---------------- "ainda estou usando" (recarregar a página não pede o PIN de novo) ---------------- */
+  useEffect(() => {
+    if (screen.name !== 'ready' || !account) return
+    markActive()
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') markActive()
+    }, 10_000)
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') markActive()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', markActive)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', markActive)
+    }
+  }, [screen.name, account])
+
   /* ---------------- trava ao voltar do segundo plano ---------------- */
   useEffect(() => {
     let hiddenAt: number | null = null
@@ -226,8 +278,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
         screenRef.current.name === 'ready' &&
         lock.hasPin(acc.id) &&
         Date.now() - hiddenAt > lock.LOCK_AFTER_MS
-      )
+      ) {
+        forgetActive()
         setScreen({ name: 'locked' })
+      }
       hiddenAt = null
     }
     document.addEventListener('visibilitychange', onVis)
@@ -304,7 +358,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
       const fails = lock.registerFail(acc.id)
       setAttemptsLeft(lock.MAX_ATTEMPTS - fails)
       if (fails >= lock.MAX_ATTEMPTS)
-        await leave(`Você errou o PIN ${lock.MAX_ATTEMPTS} vezes. Entre com sua senha para criar outro.`)
+        await leave(
+          `Você errou o PIN ${lock.MAX_ATTEMPTS} vezes. Entre com sua senha para criar outro.`,
+          false,
+          false,
+          true,
+        )
       return false
     },
     [leave],
@@ -335,6 +394,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     moved,
     clearMoved: () => setMoved(0),
     lockNow: () => {
+      forgetActive()
       if (account && lock.hasPin(account.id)) setScreen({ name: 'locked' })
     },
     signOut: () => leave(),
@@ -445,7 +505,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           autoBiometric
           onPin={tryPin}
           onBiometric={tryBiometric}
-          onForgot={() => void leave('Entre com sua senha para criar um PIN novo.')}
+          onForgot={() => void leave('Entre com sua senha para criar um PIN novo.', false, false, true)}
           onOtherAccount={() => void leave(undefined, true)}
         />
       )

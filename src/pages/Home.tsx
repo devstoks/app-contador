@@ -4,32 +4,52 @@ import { useStore } from '@/app/store'
 import type { PayItem, ReceiveItem } from '@/domain/agenda'
 import { invoiceStatusText } from '@/domain/agenda'
 import { brl } from '@/lib/money'
-import { dateLong, dateShort, dayOf, monthName, monthOf, monthShort, relativeDays, weekdayShort } from '@/lib/dates'
+import {
+  dateLong,
+  dateShort,
+  dayOf,
+  monthName,
+  monthOf,
+  monthShort,
+  relativeDays,
+  weekdayShort,
+} from '@/lib/dates'
 import { Page, PaperLink, PaperTitle, TopBar } from '@/components/Shell'
 import { CompositionBar } from '@/components/charts'
 import { InstallCard } from '@/components/InstallCard'
+import { useIsDesktop } from '@/app/useMedia'
+import HomeDesktop from './HomeDesktop'
 import { BigAmount, Button, Empty, Row, cx } from '@/components/ui'
 
 /** Início: quanto pagar, até quando, e quem vai te pagar. */
 export default function Home() {
+  // no computador, o Início é um painel (mesmos dados, outra organização)
+  return useIsDesktop() ? <HomeDesktop /> : <HomeMobile />
+}
+
+function HomeMobile() {
   const { agenda: a, data, today, ready } = useStore()
   const navigate = useNavigate()
   const hasCards = data.cards.length > 0
 
   // uma fatia por cartão (atrasada + atual juntas) e uma por pessoa
-  const segments = [...a.pay.reduce((m, p) => {
-    const key = p.kind === 'invoice' ? `c:${p.card!.id}` : `p:${p.person!.id}`
-    const cur = m.get(key)
-    if (cur) cur.value += p.amount
-    else
-      m.set(key, {
-        key,
-        value: p.amount,
-        color: p.color,
-        label: p.kind === 'invoice' ? p.card!.name : `Devolver para ${p.person!.name}`,
-      })
-    return m
-  }, new Map<string, { key: string; value: number; color: string; label: string }>()).values()]
+  const segments = [
+    ...a.pay
+      .reduce((m, p) => {
+        const key = p.kind === 'invoice' ? `c:${p.card!.id}` : `p:${p.person!.id}`
+        const cur = m.get(key)
+        if (cur) cur.value += p.amount
+        else
+          m.set(key, {
+            key,
+            value: p.amount,
+            color: p.color,
+            label: p.kind === 'invoice' ? p.card!.name : `Devolver para ${p.person!.name}`,
+          })
+        return m
+      }, new Map<string, { key: string; value: number; color: string; label: string }>())
+      .values(),
+  ]
 
   const rows: ({ t: 'pay'; item: PayItem } | { t: 'rec'; item: ReceiveItem })[] = [
     ...a.pay.map((item) => ({ t: 'pay' as const, item })),
@@ -59,16 +79,18 @@ export default function Home() {
         </span>
       </div>
 
-      <p className="text-label-2 mt-4 text-[15px]">
-        {a.totalPay > 0
-          ? a.until
-            ? `Para pagar até ${dateLong(a.until, false)}`
-            : 'Para pagar'
-          : 'Nada para pagar agora'}
-      </p>
-      <BigAmount value={a.totalPay} size={44} />
+      <div data-tour="home-hero">
+        <p className="text-label-2 mt-4 text-[15px]">
+          {a.totalPay > 0
+            ? a.until
+              ? `Para pagar até ${dateLong(a.until, false)}`
+              : 'Para pagar'
+            : 'Nada para pagar agora'}
+        </p>
+        <BigAmount value={a.totalPay} size={44} />
 
-      <CompositionBar segments={segments} className="mt-4" />
+        <CompositionBar segments={segments} className="mt-4" />
+      </div>
 
       <div className="mt-5 grid grid-cols-2 gap-2.5">
         <Link
@@ -77,7 +99,9 @@ export default function Home() {
         >
           <ArrowDownLeft size={20} strokeWidth={2.4} aria-hidden />
           <span>
-            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">{brl(a.totalReceive)}</span>
+            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">
+              {brl(a.totalReceive)}
+            </span>
             <span className="block text-[13px] font-medium opacity-75">vão te pagar</span>
           </span>
         </Link>
@@ -110,7 +134,7 @@ export default function Home() {
         <Empty
           title="Comece pelo seu cartão"
           action={
-            <Button variant="dark" onClick={() => navigate('/faturas?novo=1')}>
+            <Button variant="dark" data-tour="add-card" onClick={() => navigate('/faturas?novo=1')}>
               Adicionar cartão
             </Button>
           }
@@ -138,7 +162,11 @@ export default function Home() {
 function DateBlock({ date, tone }: { date: string | null; tone?: 'red' }) {
   const { agenda } = useStore()
   // de outro mês (atrasada): mostra o mês no lugar do dia da semana
-  const top = date ? (monthOf(date) === agenda.focus ? weekdayShort(date) : monthShort(date).split('/')[0]) : ''
+  const top = date
+    ? monthOf(date) === agenda.focus
+      ? weekdayShort(date)
+      : monthShort(date).split('/')[0]
+    : ''
   return (
     <span
       className={cx(
@@ -205,7 +233,9 @@ function PayRow({ item, today, last }: { item: PayItem; today: string; last: boo
 }
 
 function ReceiveRow({ item, today, last }: { item: ReceiveItem; today: string; last: boolean }) {
-  const when = item.date ? `até ${dateShort(item.date)}, ${relativeDays(item.date, today)}` : 'sem data'
+  const when = item.date
+    ? `até ${dateShort(item.date)}, ${relativeDays(item.date, today)}`
+    : 'sem data'
   return (
     <Row
       to={`/pessoas/${item.person.id}`}
