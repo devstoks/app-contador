@@ -14,6 +14,7 @@ const People = lazy(() => import('@/pages/People'))
 const PersonDetail = lazy(() => import('@/pages/People').then((m) => ({ default: m.PersonDetail })))
 const Spending = lazy(() => import('@/pages/Spending'))
 const Settings = lazy(() => import('@/pages/Settings'))
+const Profile = lazy(() => import('@/pages/Profile'))
 
 /** Atalhos do ícone do app (segurar o ícone no Android → "Novo gasto"). */
 function Shortcuts() {
@@ -72,6 +73,7 @@ function AccountApp() {
                 <Route path="/pessoas" element={<People />} />
                 <Route path="/pessoas/:id" element={<PersonDetail />} />
                 <Route path="/gastos" element={<Spending />} />
+                <Route path="/perfil" element={<Profile />} />
                 <Route path="/ajustes" element={<Settings />} />
                 {/* endereços da versão anterior */}
                 <Route path="/cartoes/*" element={<Navigate to="/faturas" replace />} />

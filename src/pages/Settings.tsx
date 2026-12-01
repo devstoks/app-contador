@@ -5,7 +5,7 @@ import { isStandalone, platform, useInstallPrompt } from '@/app/install'
 import { backupFileName, createBackup, importBackup } from '@/db/backup'
 import { eraseEverything, saveSettings } from '@/db/repo'
 import { syncNow, useSyncState } from '@/sync/sync'
-import { Avatar, BackLink, Group, GroupRow, Switch } from '@/components/ui'
+import { BackLink, Group, GroupRow, Switch } from '@/components/ui'
 
 function ago(ts: number | null): string {
   if (!ts) return 'nunca'
@@ -27,7 +27,6 @@ export default function Settings() {
   const [bioError, setBioError] = useState('')
   const [now] = useState(() => Date.now())
   const os = platform()
-  const name = settings.myName || auth.account?.name || ''
 
   const exportBackup = async () => {
     const backup = await createBackup()
@@ -78,23 +77,9 @@ export default function Settings() {
   return (
     <main className="pt-safe mx-auto min-h-dvh max-w-[480px] px-4 pb-16">
       <div className="flex h-11 items-center">
-        <BackLink to="/" label="Início" />
+        <BackLink to="/perfil" label="Perfil" />
       </div>
       <h1 className="mt-1 px-1 text-[34px] leading-[41px] font-bold tracking-[-0.6px]">Ajustes</h1>
-
-      <div className="bg-surface mt-5 flex items-center gap-3.5 rounded-2xl p-4">
-        <Avatar name={name || auth.account?.email || 'C'} color="#B8F36A" size={56} />
-        <div className="min-w-0">
-          <p className="truncate text-[20px] font-semibold">{name || 'Sem nome'}</p>
-          <p className="text-label-2 truncate text-[15px]">
-            {auth.account?.email ?? 'Usando só neste aparelho'}
-          </p>
-        </div>
-      </div>
-
-      <Group title="Para as cobranças" footer="Vão no fim da mensagem de cobrança do WhatsApp.">
-        <ProfileFields key={`${settings.myName}|${settings.pixKey}`} />
-      </Group>
 
       {auth.mode === 'cloud' ? (
         <>
@@ -203,11 +188,6 @@ export default function Settings() {
             : `${data.expenses.length} gastos, ${data.incomes.length} entradas, ${data.transfers.length} acertos.`
         }
       >
-        {auth.mode === 'cloud' && (
-          <GroupRow onClick={() => void auth.signOut()} danger>
-            Sair da conta
-          </GroupRow>
-        )}
         {confirmErase ? (
           <GroupRow
             danger
@@ -228,40 +208,5 @@ export default function Settings() {
 
       <p className="text-label-3 mt-8 text-center text-[12px]">Contador {__APP_VERSION__}</p>
     </main>
-  )
-}
-
-function ProfileFields() {
-  const { settings, toast } = useStore()
-  const [myName, setMyName] = useState(settings.myName)
-  const [pixKey, setPixKey] = useState(settings.pixKey)
-  const save = async () => {
-    if (myName === settings.myName && pixKey === settings.pixKey) return
-    await saveSettings({ myName: myName.trim(), pixKey: pixKey.trim() })
-    toast('Salvo')
-  }
-  return (
-    <>
-      <label className="flex min-h-12 items-center gap-3 px-4">
-        <span className="w-24 shrink-0 text-[16px]">Seu nome</span>
-        <input
-          className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent py-3 text-right text-[16px] outline-none"
-          value={myName}
-          placeholder="Como assina"
-          onChange={(e) => setMyName(e.target.value)}
-          onBlur={() => void save()}
-        />
-      </label>
-      <label className="flex min-h-12 items-center gap-3 px-4">
-        <span className="w-24 shrink-0 text-[16px]">Chave Pix</span>
-        <input
-          className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent py-3 text-right text-[16px] outline-none"
-          value={pixKey}
-          placeholder="Celular, e-mail, CPF…"
-          onChange={(e) => setPixKey(e.target.value)}
-          onBlur={() => void save()}
-        />
-      </label>
-    </>
   )
 }

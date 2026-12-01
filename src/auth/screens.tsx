@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, EyeOff, Mail } from 'lucide-react'
 import { Avatar, Button, ErrorNote, cx } from '@/components/ui'
 import { Keypad, PinDots } from './Keypad'
+import { invitedBy } from '@/app/invite'
+import { InstallCard } from '@/components/InstallCard'
 import { PIN_LENGTH, maskEmail, weakPin } from './lock'
 
 /* ---------------- moldura ---------------- */
@@ -130,7 +132,12 @@ export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; on
         </div>
       </div>
 
-      <h1 className="mt-10 text-[34px] leading-[40px] font-bold tracking-[-0.6px]">
+      {invitedBy && (
+        <p className="bg-lime-soft text-lime mt-8 self-start rounded-full px-3 py-1.5 text-[14px] font-semibold">
+          {invitedBy} te convidou para o Contador
+        </p>
+      )}
+      <h1 className={cx('text-[34px] leading-[40px] font-bold tracking-[-0.6px]', invitedBy ? 'mt-4' : 'mt-10')}>
         Quem deve o quê, sem confusão.
       </h1>
       <p className="text-label-2 mt-3 text-[17px] leading-6">
@@ -138,6 +145,7 @@ export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; on
         certa.
       </p>
       <div className="mt-auto space-y-3 pt-8 pb-4">
+        <InstallCard tone="dark" />
         <Button variant="primary" size="lg" onClick={onSignup}>
           Criar conta
         </Button>

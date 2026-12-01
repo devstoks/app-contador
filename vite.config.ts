@@ -22,6 +22,8 @@ env.VITE_SUPABASE_PUBLISHABLE_KEY ||=
     'NEXT_PUBLIC_SUPABASE_ANON_KEY',
     'SUPABASE_ANON_KEY',
   ) ?? ''
+// endereço público do app, para o link de convite (a Vercel informa no build)
+env.VITE_APP_URL ||= env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}/` : ''
 if (env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_secret_'))
   throw new Error('A chave do app não pode ser a secret key do Supabase.')
 

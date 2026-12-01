@@ -7,6 +7,7 @@ import { brl } from '@/lib/money'
 import { dateLong, dateShort, dayOf, monthName, monthOf, monthShort, relativeDays, weekdayShort } from '@/lib/dates'
 import { Page, PaperLink, PaperTitle, TopBar } from '@/components/Shell'
 import { CompositionBar } from '@/components/charts'
+import { InstallCard } from '@/components/InstallCard'
 import { BigAmount, Button, Empty, Row, cx } from '@/components/ui'
 
 /** Início: quanto pagar, até quando, e quem vai te pagar. */
@@ -100,6 +101,7 @@ export default function Home() {
 
   return (
     <Page header={header}>
+      <InstallCard className="mb-4" />
       <PaperTitle action={hasCards && <PaperLink to="/faturas">Ver faturas</PaperLink>}>
         Próximos vencimentos
       </PaperTitle>

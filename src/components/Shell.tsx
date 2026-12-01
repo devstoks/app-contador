@@ -77,7 +77,7 @@ export function TopBar() {
   const first = name.split(' ')[0]
   return (
     <div className="flex h-12 items-center justify-between">
-      <Link to="/ajustes" className="flex items-center gap-3 active:opacity-70" aria-label="Ajustes">
+      <Link to="/perfil" className="flex items-center gap-3 active:opacity-70" aria-label="Perfil">
         <Avatar name={name || account?.email || 'C'} color="#B8F36A" size={40} />
         {first ? (
           <span>
@@ -177,7 +177,7 @@ const TABS = [
 function TabBar() {
   const { openEntry } = useStore()
   const { pathname } = useLocation()
-  if (pathname.startsWith('/ajustes')) return null
+  if (pathname.startsWith('/ajustes') || pathname.startsWith('/perfil')) return null
   return (
     <nav
       aria-label="Principal"
