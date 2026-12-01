@@ -1,0 +1,130 @@
+import type { Cents } from '@/lib/money'
+import type { DateKey, MonthKey } from '@/lib/dates'
+
+export type ID = string
+
+/** Campos comuns a todo registro. `updatedAt` e `deletedAt` permitem mesclar backups e sincronizar aparelhos. */
+export interface BaseRecord {
+  id: ID
+  createdAt: number
+  updatedAt: number
+  deletedAt: number | null
+}
+
+export interface Person extends BaseRecord {
+  name: string
+  /** Telefone com DDD, só números — usado para cobrar no WhatsApp. */
+  phone: string
+  color: string
+  note: string
+}
+
+export interface Card extends BaseRecord {
+  name: string
+  /** null = cartão meu. Senão, o id da pessoa dona do cartão. */
+  ownerId: ID | null
+  color: string
+  /** Dia em que a fatura fecha (1–31). null quando não sei. */
+  closingDay: number | null
+  /** Dia de vencimento (1–31). */
+  dueDay: number | null
+  /** Limite em centavos (opcional). */
+  limit: Cents | null
+  archived: boolean
+}
+
+export type PaymentMethod = 'credit' | 'pix' | 'debit' | 'cash'
+
+/** Parte de um gasto que pertence a outra pessoa. A minha parte é o que sobra. */
+export interface Split {
+  personId: ID
+  /** Valor total da parte da pessoa (para recorrentes: valor por mês). */
+  amount: Cents
+}
+
+export interface Expense extends BaseRecord {
+  description: string
+  category: string
+  /** Valor total da compra. Para recorrentes, é o valor de cada mês. */
+  amount: Cents
+  /** Data da compra. */
+  date: DateKey
+  method: PaymentMethod
+  cardId: ID | null
+  /** Número de parcelas (1 = à vista). */
+  installments: number
+  /** Mês da fatura em que cai a 1ª parcela (ou mês do gasto, quando não é crédito). */
+  firstMonth: MonthKey
+  /** Assinatura / conta que se repete todo mês. */
+  recurring: boolean
+  /** Último mês de um recorrente (null = sem fim). */
+  endMonth: MonthKey | null
+  splits: Split[]
+  /** Parcelas que já estavam acertadas antes de eu cadastrar (não entram nas cobranças). */
+  paidInstallments: number
+  note: string
+}
+
+export type IncomeType = 'fixo' | 'variavel'
+
+export interface Income extends BaseRecord {
+  description: string
+  category: string
+  amount: Cents
+  date: DateKey
+  type: IncomeType
+  recurring: boolean
+  endMonth: MonthKey | null
+  note: string
+  /** Quando o ganho veio de um excedente de pagamento de alguém. */
+  transferId: ID | null
+}
+
+/** Dinheiro que passou entre mim e uma pessoa (Pix, dinheiro…). */
+export interface Transfer extends BaseRecord {
+  personId: ID
+  /** in = recebi da pessoa | out = paguei / emprestei para a pessoa */
+  direction: 'in' | 'out'
+  amount: Cents
+  date: DateKey
+  note: string
+}
+
+/** Pagamento da fatura de um cartão MEU. */
+export interface InvoicePayment extends BaseRecord {
+  cardId: ID
+  month: MonthKey
+  amount: Cents
+  date: DateKey
+}
+
+export interface Settings {
+  myName: string
+  pixKey: string
+  lastBackupAt: number | null
+  /** Para a sincronização saber qual versão é a mais nova. */
+  updatedAt: number
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  myName: '',
+  pixKey: '',
+  lastBackupAt: null,
+  updatedAt: 0,
+}
+
+export interface AppData {
+  people: Person[]
+  cards: Card[]
+  expenses: Expense[]
+  incomes: Income[]
+  transfers: Transfer[]
+  invoicePayments: InvoicePayment[]
+}
+
+export const METHOD_LABEL: Record<PaymentMethod, string> = {
+  credit: 'Crédito',
+  pix: 'Pix',
+  debit: 'Débito',
+  cash: 'Dinheiro',
+}
