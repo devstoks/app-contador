@@ -6,6 +6,16 @@ import { invitedBy } from '@/app/invite'
 import { InstallCard } from '@/components/InstallCard'
 import { PIN_LENGTH, maskEmail, weakPin } from './lock'
 
+/** Senha boa o suficiente para proteger dados de dinheiro. */
+export function weakPassword(p: string, email = ''): string | null {
+  if (p.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.'
+  if (!/[a-zA-Z]/.test(p) || !/\d/.test(p)) return 'Use letras e números na senha.'
+  const user = email.split('@')[0]?.toLowerCase()
+  if (user && user.length >= 4 && p.toLowerCase().includes(user)) return 'A senha não pode conter o seu e-mail.'
+  if (/^(.)\1+$/.test(p) || /^(12345678|password|senha123|abc12345)/i.test(p)) return 'Essa senha é fácil de adivinhar.'
+  return null
+}
+
 /* ---------------- moldura ---------------- */
 
 export function AuthFrame({
@@ -84,8 +94,8 @@ function PasswordField({
         type={show ? 'text' : 'password'}
         autoComplete={autoComplete}
         required
-        minLength={6}
-        placeholder={autoComplete === 'new-password' ? 'mínimo 6 caracteres' : ''}
+        minLength={autoComplete === 'new-password' ? 8 : undefined}
+        placeholder={autoComplete === 'new-password' ? 'mínimo 8, com letra e número' : ''}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent py-3 text-[17px] outline-none"
@@ -281,7 +291,8 @@ export function SignupScreen({
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
+    const weak = weakPassword(password, email)
+    if (weak) return setError(weak)
     setBusy(true)
     const err = await onSubmit(name.trim(), email.trim(), password)
     setBusy(false)
@@ -395,7 +406,8 @@ export function NewPasswordScreen({ onSubmit }: { onSubmit: (password: string) =
         className="flex flex-1 flex-col"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (password.length < 6) return setError('A senha precisa ter pelo menos 6 caracteres.')
+          const weak = weakPassword(password)
+          if (weak) return setError(weak)
           setBusy(true)
           const err = await onSubmit(password)
           setBusy(false)

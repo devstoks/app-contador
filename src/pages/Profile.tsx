@@ -8,6 +8,7 @@ import { isLocalAddress, shareInvite } from '@/app/invite'
 import { InstallCard } from '@/components/InstallCard'
 import { deviceDataSummary, migrateDeviceData, type DeviceDataSummary } from '@/sync/migrate'
 import { syncNow, useSyncState } from '@/sync/sync'
+import { pendingCount } from '@/sync/engine'
 import { Camera } from 'lucide-react'
 import { resizePhoto } from '@/lib/photo'
 import { Avatar, BackLink, Group, GroupRow, Pill } from '@/components/ui'
@@ -175,6 +176,20 @@ export default function Profile() {
         {cloud && (
           <GroupRow onClick={() => void auth.signOut()} danger>
             Sair da conta
+          </GroupRow>
+        )}
+        {cloud && (
+          <GroupRow
+            danger
+            onClick={async () => {
+              await syncNow()
+              // só apaga se tudo já está na nuvem (senão perderia o que não subiu)
+              if (!navigator.onLine || (await pendingCount()) > 0)
+                return toast('Ainda tem mudanças que não subiram para a nuvem. Conecte na internet e tente de novo.')
+              await auth.signOutAndWipe()
+            }}
+          >
+            Sair e apagar deste aparelho
           </GroupRow>
         )}
       </Group>

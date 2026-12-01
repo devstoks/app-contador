@@ -60,3 +60,14 @@ describe('trava do app', () => {
     expect(maskEmail('a@b.com')).toBe('a•••@b.com')
   })
 })
+
+import { weakPassword } from './screens'
+describe('senha da conta', () => {
+  it('pede senha forte', () => {
+    expect(weakPassword('abc123')).toMatch(/8 caracteres/)
+    expect(weakPassword('abcdefgh')).toMatch(/letras e números/)
+    expect(weakPassword('chefe2026', 'chefe@gmail.com')).toMatch(/e-mail/)
+    expect(weakPassword('12345678a')).toMatch(/fácil/)
+    expect(weakPassword('Cartao7Nubank')).toBeNull()
+  })
+})

@@ -83,6 +83,29 @@ O banco antigo fica guardado no aparelho, sem ser apagado. Por garantia, faça u
 - Se dois aparelhos mexerem no mesmo lançamento, fica a edição mais recente.
 - Apagar marca o registro como apagado (para sumir nos outros aparelhos também).
 
+## Segurança
+
+O que protege os dados de cada pessoa:
+
+- **Cada conta só enxerga os próprios dados.** As regras do banco (RLS) barram ler, alterar ou gravar
+  em nome de outra conta, e quem não está logado não acessa nada. Apagar de verdade também é barrado:
+  o app só marca como apagado.
+- **Limites no banco:** registro de no máximo ~300 KB, tipos de registro fixos, data de edição sem
+  "futuro inventado" e uma versão antiga nunca passa por cima de uma mais nova.
+- **Cabeçalhos de segurança no site** (`vercel.json`): CSP que só deixa rodar o código do próprio app
+  e só conversar com o Supabase, proibição de abrir o app dentro de outro site, HTTPS obrigatório.
+- **No aparelho:** PIN guardado só como hash (PBKDF2), 5 erros pedem a senha de novo, digital pelo
+  próprio aparelho (WebAuthn). "Sair e apagar deste aparelho" (no Perfil) apaga a cópia local,
+  para celular emprestado. A senha da conta precisa ter 8 caracteres, com letra e número.
+- **Chaves:** só a chave pública vai no app. A secret key do Supabase nunca é usada.
+
+Para conferir o banco a qualquer momento: rode [`supabase/tests/rls_test.sql`](supabase/tests/rls_test.sql)
+no SQL Editor do Supabase. Ele cria duas contas de teste, tenta invadir uma pela outra e desfaz tudo
+no fim. Cada item tem que dizer "bloqueado" ou "OK".
+
+O que **não** tem: criptografia de ponta a ponta. Os dados ficam protegidos pelas regras do banco, mas
+quem administra o projeto no Supabase consegue ler o conteúdo.
+
 ## Comandos
 
 | Comando | O que faz |

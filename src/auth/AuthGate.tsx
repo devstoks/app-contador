@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { LOCAL_DB, switchDatabase, userDbName } from '@/db/db'
+import { LOCAL_DB, db, switchDatabase, userDbName } from '@/db/db'
 import { cloudEnabled, supabase, supabaseRemote } from '@/sync/supabase'
 import { migrateDeviceData } from '@/sync/migrate'
 import { startSync, stopSync } from '@/sync/sync'
@@ -51,6 +51,8 @@ interface AuthCtx {
   clearMoved: () => void
   lockNow: () => void
   signOut: () => Promise<void>
+  /** Sai e apaga deste aparelho os dados da conta (para celular emprestado ou compartilhado). */
+  signOutAndWipe: () => Promise<void>
   changePin: () => void
   bio: {
     available: boolean
@@ -78,7 +80,7 @@ function authError(message: string | undefined): string {
   if (m.includes('already registered') || m.includes('already been registered'))
     return 'Já existe uma conta com esse e-mail. Entre com sua senha.'
   if (m.includes('password should be') || m.includes('weak password'))
-    return 'Senha fraca: use pelo menos 6 caracteres, misturando letras e números.'
+    return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.'
   if (m.includes('rate limit') || m.includes('security purposes'))
     return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.'
   if (m.includes('invalid email') || m.includes('unable to validate email'))
@@ -138,7 +140,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     else setScreen({ name: 'locked' })
   }, [])
 
-  const leave = useCallback(async (notice?: string, forget = false) => {
+  const leave = useCallback(async (notice?: string, forget = false, wipe = false) => {
     const acc = accountRef.current
     leavingRef.current = true
     stopSync()
@@ -146,6 +148,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (forget) lock.forgetAccount()
     setAccount(null)
     accountRef.current = null
+    if (wipe && acc) {
+      // apaga o banco da conta neste aparelho (a cópia da nuvem continua)
+      await db.delete().catch(() => undefined)
+      switchDatabase(LOCAL_DB)
+    }
     await supabase?.auth.signOut({ scope: 'local' }).catch(() => undefined)
     setScreen(lock.rememberedAccount() ? { name: 'signin', notice } : { name: 'welcome' })
     setTimeout(() => {
@@ -329,6 +336,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       if (account && lock.hasPin(account.id)) setScreen({ name: 'locked' })
     },
     signOut: () => leave(),
+    signOutAndWipe: () => leave(undefined, true, true),
     changePin: () => setScreen({ name: 'set-pin', reason: 'change' }),
     bio: {
       available: bioAvailable,

@@ -6,11 +6,11 @@
 -- pagamentos de fatura e ajustes. Cada linha é um registro do app em JSON.
 create table if not exists public.records (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  id text not null,
+  id text not null check (char_length(id) between 1 and 64),
   kind text not null check (
     kind in ('people', 'cards', 'expenses', 'incomes', 'transfers', 'invoicePayments', 'settings')
   ),
-  data jsonb not null,
+  data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 300000),
   -- quando foi editado no aparelho (ms). A versão maior vence.
   updated_at bigint not null,
   -- apagado no app (os aparelhos precisam saber que sumiu)
@@ -30,7 +30,13 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+  limite bigint := (extract(epoch from now()) * 1000)::bigint + 7 * 86400000;
 begin
+  -- relógio do aparelho muito adiantado não pode "travar" um registro no futuro
+  if new.updated_at > limite or new.updated_at < 0 then
+    raise exception 'updated_at fora do intervalo permitido';
+  end if;
   if tg_op = 'UPDATE' then
     if new.user_id <> old.user_id then
       raise exception 'não é permitido mudar o dono do registro';
@@ -70,5 +76,7 @@ create policy "records: alterar os meus" on public.records
 
 -- Não existe política de DELETE: o app só marca como apagado (deleted_at).
 
-revoke all on public.records from anon;
+-- o Supabase dá todas as permissões por padrão: deixamos só ler, criar e alterar
+revoke all on public.records from anon, authenticated;
 grant select, insert, update on public.records to authenticated;
+revoke execute on function public.records_before_write() from public, anon, authenticated;
