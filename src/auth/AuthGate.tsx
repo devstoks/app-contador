@@ -81,6 +81,8 @@ function authError(message: string | undefined): string {
     return 'Já existe uma conta com esse e-mail. Entre com sua senha.'
   if (m.includes('password should be') || m.includes('weak password'))
     return 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.'
+  if (m.includes('email rate limit') || m.includes('over_email_send_rate_limit'))
+    return 'O app não conseguiu mandar o e-mail de confirmação agora (limite de e-mails do servidor). Tente de novo mais tarde.'
   if (m.includes('rate limit') || m.includes('security purposes'))
     return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.'
   if (m.includes('invalid email') || m.includes('unable to validate email'))
