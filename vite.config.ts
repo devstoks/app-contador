@@ -6,6 +6,25 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 import pkg from './package.json' with { type: 'json' }
 
+/*
+  Chaves do Supabase. A integração Supabase da Vercel cria as variáveis com nomes de Next.js
+  (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY…) e o Vite só enxerga as que começam
+  com VITE_. Aqui copiamos SÓ a URL e a chave pública para os nomes que o app usa.
+  Chaves secretas (service_role, sb_secret, JWT secret, Postgres) nunca entram no app.
+*/
+const env = process.env
+const pick = (...names: string[]) => names.map((n) => env[n]).find((v) => v && v.trim())
+env.VITE_SUPABASE_URL ||= pick('NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL') ?? ''
+env.VITE_SUPABASE_PUBLISHABLE_KEY ||=
+  pick(
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'SUPABASE_ANON_KEY',
+  ) ?? ''
+if (env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_secret_'))
+  throw new Error('A chave do app não pode ser a secret key do Supabase.')
+
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
