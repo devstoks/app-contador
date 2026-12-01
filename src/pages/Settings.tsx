@@ -75,7 +75,7 @@ export default function Settings() {
           : ago(sync.lastSyncAt)
 
   return (
-    <main className="pt-safe mx-auto min-h-dvh max-w-[480px] px-4 pb-16">
+    <main className="pt-safe mx-auto min-h-dvh max-w-[480px] px-4 pb-16 lg:max-w-[640px] lg:pt-8">
       <div className="flex h-11 items-center">
         <BackLink to="/perfil" label="Perfil" />
       </div>

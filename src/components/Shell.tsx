@@ -6,11 +6,19 @@ import { useAuth } from '@/auth/AuthGate'
 import { syncNow, useSyncState } from '@/sync/sync'
 import { Avatar, cx } from './ui'
 
-/** Coluna do app: no celular ocupa a tela; no Mac fica centralizada como um celular. */
+/**
+ * Coluna do app. No celular ocupa a tela, com a barra de abas embaixo.
+ * No computador (tela larga) vira painel: menu à esquerda e conteúdo em duas colunas.
+ */
 export function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative mx-auto min-h-dvh w-full max-w-[480px]">
-      {children}
+    <div className="relative min-h-dvh w-full">
+      <SideBar />
+      <div className="lg:pl-[240px]">
+        <div className="relative mx-auto min-h-dvh w-full max-w-[480px] lg:max-w-[1100px] lg:px-10">
+          {children}
+        </div>
+      </div>
       <TabBar />
     </div>
   )
@@ -29,16 +37,18 @@ export function Page({
   paperClassName?: string
 }) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="pt-safe px-5 pb-6">{header}</header>
+    <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <header className="pt-safe px-5 pb-6 lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto lg:px-0 lg:pt-8">
+        {header}
+      </header>
       {children !== undefined && (
         <section
           className={cx(
-            'on-paper bg-paper text-ink flex-1 rounded-t-[28px] px-5 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))]',
+            'on-paper bg-paper text-ink flex-1 rounded-t-[28px] px-5 pt-2 pb-[calc(112px+env(safe-area-inset-bottom))] lg:my-8 lg:min-h-[calc(100dvh-64px)] lg:rounded-[28px] lg:px-8 lg:pt-6 lg:pb-8',
             paperClassName,
           )}
         >
-          <div className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-[#D1D1D6]" aria-hidden />
+          <div className="mx-auto mb-3 h-[5px] w-9 rounded-full bg-[#D1D1D6] lg:hidden" aria-hidden />
           {children}
         </section>
       )}
@@ -174,6 +184,94 @@ const TABS = [
   },
 ] as const
 
+/** Menu lateral do computador (só aparece em tela larga). */
+function SideBar() {
+  const { openEntry, settings } = useStore()
+  const { account } = useAuth()
+  const name = settings.myName || account?.name || ''
+  const sync = useSyncState()
+  const items = TABS.filter((t): t is NonNullable<(typeof TABS)[number]> => t !== null)
+  return (
+    <aside
+      aria-label="Menu"
+      className="border-sep fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r bg-[#0F0F10] px-4 py-6 lg:flex"
+    >
+      <Link to="/" className="flex items-center gap-2.5 px-2">
+        <img src="./favicon.svg" alt="" className="size-8 rounded-lg" />
+        <span className="text-[19px] font-bold tracking-[-0.3px]">Contador</span>
+      </Link>
+      <button
+        type="button"
+        onClick={() => openEntry({ kind: 'expense' })}
+        className="bg-lime text-on-lime mt-6 flex h-11 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition active:scale-[0.98]"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </svg>
+        Novo lançamento
+      </button>
+      <nav className="mt-6 flex flex-col gap-1">
+        {items.map((t) => (
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.to === '/'}
+            className={({ isActive }) =>
+              cx(
+                'flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition',
+                isActive ? 'bg-surface-2 text-label' : 'text-label-2 hover:bg-surface hover:text-label',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {t.icon(isActive)}
+                {t.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="mt-auto flex flex-col gap-1">
+        <NavLink
+          to="/ajustes"
+          className={({ isActive }) =>
+            cx(
+              'flex h-10 items-center rounded-xl px-3 text-[14px] font-semibold',
+              isActive ? 'bg-surface-2 text-label' : 'text-label-2 hover:bg-surface hover:text-label',
+            )
+          }
+        >
+          Ajustes
+        </NavLink>
+        <NavLink
+          to="/perfil"
+          className={({ isActive }) =>
+            cx('mt-2 flex items-center gap-3 rounded-xl p-2', isActive ? 'bg-surface-2' : 'hover:bg-surface')
+          }
+        >
+          <Avatar name={name || account?.email || 'C'} color="#B8F36A" size={36} photo={settings.photo} />
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold">{name || 'Perfil'}</span>
+            <span className="text-label-2 block truncate text-[12px]">
+              {sync.status === 'off'
+                ? 'só neste aparelho'
+                : sync.status === 'error'
+                  ? 'sincronização com problema'
+                  : sync.status === 'offline'
+                    ? 'sem internet'
+                    : sync.pending
+                      ? 'sincronizando…'
+                      : 'salvo na nuvem'}
+            </span>
+          </span>
+        </NavLink>
+      </div>
+    </aside>
+  )
+}
+
 function TabBar() {
   const { openEntry } = useStore()
   const { pathname } = useLocation()
@@ -181,7 +279,7 @@ function TabBar() {
   return (
     <nav
       aria-label="Principal"
-      className="pb-safe border-paper-sep fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] border-t bg-white/95 backdrop-blur-md"
+      className="pb-safe border-paper-sep fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] border-t bg-white/95 backdrop-blur-md lg:hidden"
     >
       <div className="grid h-[58px] grid-cols-5 items-start pt-2">
         {TABS.map((t, i) =>

@@ -23,7 +23,7 @@ export function Toasts() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-50 lg:bottom-6 lg:pl-[240px] flex flex-col items-center gap-2 px-4"
     >
       {needRefresh && (
         <div className={box} style={{ animation: 'toast-in .2s ease-out' }}>
