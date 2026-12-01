@@ -162,6 +162,7 @@ export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; on
 export function SigninScreen({
   initialEmail,
   rememberedName,
+  rememberedPhoto,
   notice,
   onBack,
   onSignup,
@@ -171,6 +172,7 @@ export function SigninScreen({
 }: {
   initialEmail: string
   rememberedName?: string
+  rememberedPhoto?: string
   notice?: string
   onBack?: () => void
   onSignup: () => void
@@ -208,7 +210,7 @@ export function SigninScreen({
       <form onSubmit={(e) => void submit(e)} className="flex flex-1 flex-col">
         {remembered ? (
           <div className="mt-6 flex flex-col items-center text-center">
-            <Avatar name={rememberedName!} color="#B8F36A" size={64} />
+            <Avatar name={rememberedName!} color="#B8F36A" size={64} photo={rememberedPhoto} />
             <h1 className="mt-4 text-[28px] leading-[34px] font-bold">Olá de novo, {rememberedName!.split(' ')[0]}</h1>
             <p className="text-label-2 mt-1 text-[15px]">Digite sua senha para entrar.</p>
           </div>
@@ -547,6 +549,7 @@ export function BiometricOfferScreen({
 export function UnlockScreen({
   name,
   email,
+  photo,
   attemptsLeft,
   hasBiometric,
   autoBiometric,
@@ -557,6 +560,7 @@ export function UnlockScreen({
 }: {
   name: string
   email: string
+  photo?: string
   attemptsLeft: number
   hasBiometric: boolean
   autoBiometric: boolean
@@ -595,7 +599,7 @@ export function UnlockScreen({
   return (
     <AuthFrame className="items-center">
       <div className="mt-6 flex flex-col items-center text-center">
-        <Avatar name={name || email} color="#B8F36A" size={64} />
+        <Avatar name={name || email} color="#B8F36A" size={64} photo={photo} />
         <h1 className="mt-4 text-[24px] leading-[30px] font-bold">Olá, {first}</h1>
         <p className="text-label-2 mt-1 text-[15px]">{maskEmail(email)}</p>
       </div>

@@ -389,7 +389,27 @@ export function BigAmount({
   )
 }
 
-export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+export function Avatar({
+  name,
+  color,
+  size = 40,
+  photo,
+}: {
+  name: string
+  color: string
+  size?: number
+  photo?: string
+}) {
+  if (photo)
+    return (
+      <img
+        src={photo}
+        alt=""
+        aria-hidden
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    )
   const initials = name
     .trim()
     .split(/\s+/)

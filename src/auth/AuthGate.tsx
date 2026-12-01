@@ -118,7 +118,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       ''
     const acc: Account = { id: u.id, email: u.email ?? '', name }
     accountRef.current = acc
-    lock.rememberAccount({ email: acc.email, name: acc.name })
+    lock.rememberAccount({
+      email: acc.email,
+      name: acc.name,
+      photo: remembered?.email === acc.email ? remembered.photo : undefined,
+    })
     switchDatabase(userDbName(u.id))
     try {
       setMoved(await migrateDeviceData(u.id))
@@ -357,6 +361,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           key={remembered?.email ?? 'novo'}
           initialEmail={remembered?.email ?? ''}
           rememberedName={remembered?.name}
+          rememberedPhoto={remembered?.photo}
           notice={screen.notice}
           onBack={remembered ? undefined : () => setScreen({ name: 'welcome' })}
           onSignup={() => setScreen({ name: 'signup' })}
@@ -424,6 +429,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <UnlockScreen
           name={account.name}
           email={account.email}
+          photo={remembered?.email === account.email ? remembered.photo : undefined}
           attemptsLeft={attemptsLeft}
           hasBiometric={lock.hasBiometric(account.id)}
           autoBiometric

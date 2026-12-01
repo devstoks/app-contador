@@ -54,7 +54,8 @@ const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const live = useLiveQuery(readAll, [])
-  const settings = useLiveQuery(getSettings, []) ?? DEFAULT_SETTINGS
+  const settingsLive = useLiveQuery(getSettings, [])
+  const settings = settingsLive ?? DEFAULT_SETTINGS
   const data = live ?? EMPTY
   const index = useMemo(() => buildIndex(data), [data])
   // a data muda quando o app fica aberto de um dia para o outro
@@ -83,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     data,
     index,
-    ready: live !== undefined,
+    ready: live !== undefined && settingsLive !== undefined,
     settings,
     today,
     agenda: ag,

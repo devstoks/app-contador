@@ -102,6 +102,8 @@ export interface Settings {
   myName: string
   pixKey: string
   lastBackupAt: number | null
+  /** Foto de perfil (pequena, em data URL) ou vazio. */
+  photo: string
   /** Para a sincronização saber qual versão é a mais nova. */
   updatedAt: number
 }
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   myName: '',
   pixKey: '',
   lastBackupAt: null,
+  photo: '',
   updatedAt: 0,
 }
 

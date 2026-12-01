@@ -2,6 +2,7 @@ import { db, DATA_TABLES, SETTINGS_ID, type DataTable, type OutboxRow, type Sync
 import { recordSchemas } from '@/db/backup'
 import { getSettings } from '@/db/repo'
 import { DEFAULT_SETTINGS, type BaseRecord } from '@/domain/types'
+import { isPhoto } from '@/lib/photo'
 
 /** Uma linha da tabela `records` no Supabase. */
 export interface RemoteRecord {
@@ -90,6 +91,7 @@ export async function applyRemote(page: RemoteRecord[]): Promise<number> {
               ...current,
               myName: typeof d.myName === 'string' ? d.myName : current.myName,
               pixKey: typeof d.pixKey === 'string' ? d.pixKey : current.pixKey,
+              photo: d.photo === '' || isPhoto(d.photo) ? (d.photo as string) : current.photo,
               updatedAt: rec.updated_at,
             },
           })

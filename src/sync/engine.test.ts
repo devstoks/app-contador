@@ -128,7 +128,7 @@ describe('sincronização', () => {
   it('o nome e a chave Pix também vão para os outros aparelhos', async () => {
     const cloud = new FakeCloud()
     await onDevice(A, async () => {
-      await saveSettings({ myName: 'Chefe', pixKey: 'chave-pix' })
+      await saveSettings({ myName: 'Chefe', pixKey: 'chave-pix', photo: 'data:image/jpeg;base64,AAAA' })
       await syncOnce(cloud.remote())
     })
     const s = await onDevice(B, async () => {
@@ -137,6 +137,7 @@ describe('sincronização', () => {
     })
     expect(s.myName).toBe('Chefe')
     expect(s.pixKey).toBe('chave-pix')
+    expect(s.photo).toBe('data:image/jpeg;base64,AAAA')
   })
 
   it('ignora registros estragados que venham da nuvem', async () => {

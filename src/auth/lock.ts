@@ -279,6 +279,8 @@ const ACCOUNT_KEY = 'contador.account'
 export interface RememberedAccount {
   email: string
   name: string
+  /** Foto para mostrar na tela do PIN (antes de abrir os dados). */
+  photo?: string
 }
 export function rememberedAccount(): RememberedAccount | null {
   try {

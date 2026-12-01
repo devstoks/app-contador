@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { StoreProvider, useStore } from '@/app/store'
 import { AuthGate, useAuth } from '@/auth/AuthGate'
+import { rememberAccount, rememberedAccount } from '@/auth/lock'
 import { Shell } from '@/components/Shell'
 import { EntrySheet } from '@/components/EntrySheet'
 import { Toasts } from '@/components/Toasts'
@@ -50,6 +51,19 @@ function MovedNotice() {
   return null
 }
 
+/** Guarda a foto no aparelho para a tela do PIN mostrar antes de abrir os dados. */
+function RememberPhoto() {
+  const { account } = useAuth()
+  const { settings, ready } = useStore()
+  useEffect(() => {
+    if (!account || !ready) return
+    const r = rememberedAccount()
+    if (r?.email === account.email && (r.photo ?? '') !== settings.photo)
+      rememberAccount({ ...r, photo: settings.photo || undefined })
+  }, [account, ready, settings.photo])
+  return null
+}
+
 function RouteBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
@@ -63,6 +77,7 @@ function AccountApp() {
         <Shortcuts />
         <ScrollTop />
         <MovedNotice />
+        <RememberPhoto />
         <Shell>
           <RouteBoundary>
             <Suspense fallback={null}>

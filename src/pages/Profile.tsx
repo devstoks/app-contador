@@ -8,6 +8,8 @@ import { isLocalAddress, shareInvite } from '@/app/invite'
 import { InstallCard } from '@/components/InstallCard'
 import { deviceDataSummary, migrateDeviceData, type DeviceDataSummary } from '@/sync/migrate'
 import { syncNow, useSyncState } from '@/sync/sync'
+import { Camera } from 'lucide-react'
+import { resizePhoto } from '@/lib/photo'
 import { Avatar, BackLink, Group, GroupRow, Pill } from '@/components/ui'
 
 /** Perfil: quem é você, os dados para cobrança e trazer para a conta o que já estava no aparelho. */
@@ -89,7 +91,7 @@ export default function Profile() {
       </div>
 
       <div className="mt-2 flex flex-col items-center text-center">
-        <Avatar name={name || auth.account?.email || 'C'} color="#B8F36A" size={84} />
+        <PhotoPicker name={name || auth.account?.email || 'C'} />
         <h1 className="mt-4 text-[28px] leading-[34px] font-bold tracking-[-0.5px]">{name || 'Seu perfil'}</h1>
         <p className="text-label-2 mt-1 text-[15px]">{auth.account?.email ?? 'Usando só neste aparelho'}</p>
         {cloud && <div className="mt-3">{syncPill}</div>}
@@ -177,6 +179,59 @@ export default function Profile() {
         )}
       </Group>
     </main>
+  )
+}
+
+/** Foto de perfil: toque para escolher (no celular dá para tirar na hora ou pegar da galeria). */
+function PhotoPicker({ name }: { name: string }) {
+  const { settings, toast } = useStore()
+  const ref = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      await saveSettings({ photo: await resizePhoto(f) })
+      toast('Foto atualizada')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não deu para usar essa foto.')
+    } finally {
+      setBusy(false)
+      if (ref.current) ref.current.value = ''
+    }
+  }
+  return (
+    <div className="flex flex-col items-center">
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        aria-label={settings.photo ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'}
+        className="relative rounded-full active:opacity-80"
+        disabled={busy}
+      >
+        <Avatar name={name} color="#B8F36A" size={96} photo={settings.photo} />
+        <span className="bg-surface-2 text-label border-bg absolute right-0 bottom-0 grid size-9 place-items-center rounded-full border-[3px]">
+          <Camera size={16} aria-hidden />
+        </span>
+      </button>
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+      {settings.photo ? (
+        <button
+          type="button"
+          className="text-label-2 mt-2 text-[13px]"
+          onClick={async () => {
+            await saveSettings({ photo: '' })
+            toast('Foto removida')
+          }}
+        >
+          Remover foto
+        </button>
+      ) : (
+        <button type="button" className="text-lime mt-2 text-[13px] font-semibold" onClick={() => ref.current?.click()}>
+          Adicionar foto
+        </button>
+      )}
+    </div>
   )
 }
 

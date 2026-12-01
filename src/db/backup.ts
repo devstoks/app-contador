@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isPhoto } from '@/lib/photo'
 import { db, DATA_TABLES, notifyLocalWrite, type DataTable } from './db'
 import { getSettings, saveSettings } from './repo'
 import type { BaseRecord, Settings } from '@/domain/types'
@@ -179,6 +180,7 @@ export async function importBackup(raw: unknown, mode: 'merge' | 'replace'): Pro
     await saveSettings({
       myName: current.myName || (typeof s.myName === 'string' ? s.myName : ''),
       pixKey: current.pixKey || (typeof s.pixKey === 'string' ? s.pixKey : ''),
+      photo: current.photo || (isPhoto(s.photo) ? s.photo : ''),
     })
   }
   return result

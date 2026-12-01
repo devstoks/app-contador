@@ -223,7 +223,7 @@ function shortStatus(inv: Invoice, upcoming: MonthKey): { text: string; red?: bo
 
 export function InvoiceDetail() {
   const { id } = useParams()
-  const { data, index, today, agenda, openEntry } = useStore()
+  const { data, index, today, agenda, openEntry, settings } = useStore()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [paying, setPaying] = useState(false)
@@ -376,7 +376,7 @@ export function InvoiceDetail() {
         <>
           <PaperTitle>Quem usou este cartão</PaperTitle>
           <Row
-            leading={<Avatar name="Você" color="#B8F36A" size={40} />}
+            leading={<Avatar name="Você" color="#B8F36A" size={40} photo={settings.photo} />}
             title="Você"
             subtitle={`${inv.items.filter((o) => o.mine > 0).length} compras`}
             trailing={brl(inv.mine)}

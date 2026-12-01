@@ -78,7 +78,7 @@ export function TopBar() {
   return (
     <div className="flex h-12 items-center justify-between">
       <Link to="/perfil" className="flex items-center gap-3 active:opacity-70" aria-label="Perfil">
-        <Avatar name={name || account?.email || 'C'} color="#B8F36A" size={40} />
+        <Avatar name={name || account?.email || 'C'} color="#B8F36A" size={40} photo={settings.photo} />
         {first ? (
           <span>
             <span className="text-label-2 block text-[13px] leading-4">{greeting()}</span>
