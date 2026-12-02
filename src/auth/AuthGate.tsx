@@ -12,6 +12,7 @@ import { LOCAL_DB, db, switchDatabase, userDbName } from '@/db/db'
 import { cloudEnabled, supabase, supabaseRemote } from '@/sync/supabase'
 import { migrateDeviceData } from '@/sync/migrate'
 import { startSync, stopSync } from '@/sync/sync'
+import { startActivity, stopActivity } from '@/sync/activity'
 import * as lock from './lock'
 import {
   BiometricOfferScreen,
@@ -163,7 +164,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     } catch {
       /* se falhar, os dados antigos continuam no aparelho e dá para importar por backup */
     }
-    if (supabase) await startSync(supabaseRemote(supabase, u.id))
+    if (supabase) {
+      await startSync(supabaseRemote(supabase, u.id))
+      startActivity(supabase)
+    }
     setAccount(acc)
     setAttemptsLeft(lock.MAX_ATTEMPTS - lock.failCount(u.id))
     if (how === 'recovery') setScreen({ name: 'new-password' })
@@ -181,6 +185,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       const acc = accountRef.current
       leavingRef.current = true
       stopSync()
+      stopActivity()
       forgetActive()
       if (acc && (dropPin || forget || wipe)) lock.clearLock(acc.id)
       if (forget) lock.forgetAccount()
@@ -221,6 +226,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT' && !leavingRef.current)
         setTimeout(() => {
           stopSync()
+          stopActivity()
           setAccount(null)
           setScreen(lock.rememberedAccount() ? { name: 'signin' } : { name: 'welcome' })
         }, 0)

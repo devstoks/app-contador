@@ -84,3 +84,93 @@ create policy "records: alterar os meus" on public.records
 revoke all on public.records from anon, authenticated;
 grant select, insert, update on public.records to authenticated;
 revoke execute on function public.records_before_write() from public, anon, authenticated;
+
+-- ============================================================
+-- Painel do app (admin): tempo de uso e números gerais
+-- Ninguém lê a tabela activity direto; o app só chama as funções abaixo.
+-- ============================================================
+create table if not exists public.activity (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  seconds integer not null default 0 check (seconds between 0 and 86400),
+  sessions integer not null default 0,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  primary key (user_id, day)
+);
+alter table public.activity enable row level security;
+revoke all on public.activity from anon, authenticated;
+
+-- soma até 120s por chamada no dia de hoje (horário de Brasília)
+create or replace function public.touch_activity(secs integer, new_session boolean default false)
+ returns void language plpgsql security definer set search_path to ''
+as $function$
+declare
+  uid uuid := auth.uid();
+  d date := (now() at time zone 'America/Sao_Paulo')::date;
+  s integer := least(greatest(coalesce(secs, 0), 0), 120);
+begin
+  if uid is null then
+    return;
+  end if;
+  insert into public.activity (user_id, day, seconds, sessions)
+  values (uid, d, s, case when new_session then 1 else 0 end)
+  on conflict (user_id, day) do update
+    set seconds = least(public.activity.seconds + excluded.seconds, 86400),
+        sessions = least(public.activity.sessions + excluded.sessions, 10000),
+        last_seen = now();
+end;
+$function$;
+revoke execute on function public.touch_activity(integer, boolean) from public, anon;
+grant execute on function public.touch_activity(integer, boolean) to authenticated;
+
+-- só a conta do dev pode chamar (checagem pelo id da conta, no servidor)
+create or replace function public.admin_stats()
+ returns jsonb language plpgsql stable security definer set search_path to ''
+as $function$
+declare
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  result jsonb;
+begin
+  if auth.uid() is distinct from '33e38ccf-987d-493d-ac33-4890c67589d2'::uuid then
+    raise exception 'acesso negado' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'generated_at', now(),
+    'users_total', (select count(*) from auth.users),
+    'users_today', (select count(*) from auth.users where (created_at at time zone 'America/Sao_Paulo')::date = today),
+    'users_7d', (select count(*) from auth.users where (created_at at time zone 'America/Sao_Paulo')::date > today - 7),
+    'users_30d', (select count(*) from auth.users where (created_at at time zone 'America/Sao_Paulo')::date > today - 30),
+    'users_with_data', (select count(distinct user_id) from public.records where deleted_at is null and kind <> 'settings'),
+    'online_now', (select count(distinct user_id) from public.activity where last_seen > now() - interval '2 minutes'),
+    'active_today', (select count(*) from public.activity where day = today),
+    'active_7d', (select count(distinct user_id) from public.activity where day > today - 7),
+    'active_30d', (select count(distinct user_id) from public.activity where day > today - 30),
+    'avg_seconds_today', (select coalesce(round(avg(seconds)), 0) from public.activity where day = today),
+    'avg_seconds_7d', (select coalesce(round(avg(seconds)), 0) from public.activity where day > today - 7),
+    'total_seconds_today', (select coalesce(sum(seconds), 0) from public.activity where day = today),
+    'sessions_7d', (select coalesce(sum(sessions), 0) from public.activity where day > today - 7),
+    'avg_session_seconds_7d', (
+      select coalesce(round(sum(seconds)::numeric / nullif(sum(sessions), 0)), 0)
+      from public.activity where day > today - 7
+    ),
+    'by_day', (
+      select jsonb_agg(jsonb_build_object(
+        'day', g.day,
+        'signups', (select count(*) from auth.users u where (u.created_at at time zone 'America/Sao_Paulo')::date = g.day),
+        'active', (select count(*) from public.activity a where a.day = g.day),
+        'avg_seconds', (select coalesce(round(avg(a.seconds)), 0) from public.activity a where a.day = g.day)
+      ) order by g.day)
+      from (select generate_series(today - 29, today, interval '1 day')::date as day) g
+    ),
+    'records', (
+      select coalesce(jsonb_object_agg(kind, n), '{}'::jsonb)
+      from (select kind, count(*) as n from public.records where deleted_at is null group by kind) k
+    )
+  ) into result;
+  return result;
+end;
+$function$;
+revoke execute on function public.admin_stats() from public, anon;
+grant execute on function public.admin_stats() to authenticated;

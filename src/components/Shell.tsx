@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Users,
   Wallet,
   type LucideIcon,
@@ -18,6 +19,7 @@ import {
 import { useStore } from '@/app/store'
 import { useAuth } from '@/auth/AuthGate'
 import { syncNow, useSyncState } from '@/sync/sync'
+import { isAdmin } from '@/app/admin'
 import { FirstSteps } from '@/tour/FirstSteps'
 import { Avatar, cx } from './ui'
 import { SearchBox } from './Search'
@@ -231,6 +233,7 @@ const TITLES: Record<string, string> = {
   gastos: 'Gastos',
   ajustes: 'Ajustes',
   perfil: 'Perfil',
+  admin: 'Painel do app',
 }
 
 /** Barra de cima no computador: onde você está, busca e novo lançamento. */
@@ -309,6 +312,9 @@ function SideBar() {
     { to: '/pessoas', label: 'Pessoas', icon: Users, badge: owing },
     { to: '/gastos', label: 'Gastos', icon: PieChart },
     { to: '/ajustes', label: 'Ajustes', icon: Settings },
+    ...(isAdmin(account?.email)
+      ? [{ to: '/admin', label: 'Painel do app', icon: ShieldCheck }]
+      : []),
   ]
   return (
     <aside className="border-surface fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r px-4 py-6 lg:flex">
@@ -399,7 +405,9 @@ function SideBar() {
 /** Barra de abas do celular: flutua embaixo, com o + no meio. */
 function TabBar() {
   const { openEntry } = useStore()
+  const { account } = useAuth()
   const { pathname } = useLocation()
+  const admin = isAdmin(account?.email)
   if (pathname.startsWith('/ajustes') || pathname.startsWith('/perfil')) return null
   const tabs: (NavItem | null)[] = [
     { to: '/', label: 'Início', icon: House },
@@ -407,13 +415,19 @@ function TabBar() {
     null,
     { to: '/pessoas', label: 'Pessoas', icon: Users },
     { to: '/eu', label: 'Minha parte', icon: Wallet, also: ['/carteira', '/gastos'] },
+    ...(admin ? [{ to: '/admin', label: 'Painel do app', icon: ShieldCheck }] : []),
   ]
   return (
     <nav
       aria-label="Principal"
       className="fixed inset-x-3 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[456px] lg:hidden"
     >
-      <div className="bg-bar grid h-[70px] grid-cols-5 items-center justify-items-center rounded-[28px] shadow-[0_12px_32px_-8px_rgb(0_0_0/0.45)]">
+      <div
+        className={cx(
+          'bg-bar grid h-[70px] items-center justify-items-center rounded-[28px] shadow-[0_12px_32px_-8px_rgb(0_0_0/0.45)]',
+          admin ? 'grid-cols-6' : 'grid-cols-5',
+        )}
+      >
         {tabs.map((t, i) => {
           if (t === null)
             return (
@@ -439,7 +453,10 @@ function TabBar() {
               aria-label={t.label}
               title={t.label}
               className={cx(
-                'relative grid h-12 w-16 place-items-center rounded-[18px]',
+                cx(
+                  'relative grid h-12 place-items-center rounded-[18px]',
+                  admin ? 'w-[calc(100%-6px)] max-w-16' : 'w-16',
+                ),
                 active ? 'text-on-lime' : 'text-label-2',
               )}
             >

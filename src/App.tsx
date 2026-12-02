@@ -30,6 +30,7 @@ const Salary = lazy(() => import('@/pages/Salary'))
 const Wallet = lazy(() => import('@/pages/Wallet'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Profile = lazy(() => import('@/pages/Profile'))
+const Admin = lazy(() => import('@/pages/Admin'))
 
 /** Atalhos do ícone do app (segurar o ícone no Android → "Novo gasto"). */
 function Shortcuts() {
@@ -110,6 +111,7 @@ function AccountApp() {
                   <Route path="/carteira" element={<Wallet />} />
                   <Route path="/perfil" element={<Profile />} />
                   <Route path="/ajustes" element={<Settings />} />
+                  <Route path="/admin" element={<Admin />} />
                   {/* endereços da versão anterior */}
                   <Route path="/cartoes/*" element={<Navigate to="/faturas" replace />} />
                   <Route path="/lancamentos" element={<Navigate to="/gastos" replace />} />
