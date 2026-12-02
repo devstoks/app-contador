@@ -29,7 +29,8 @@ interface Move {
   title: string
   sub: string
   amount: Cents
-  dir: 'in' | 'out'
+  /** in = entrada sua | out = saiu do seu bolso | back = alguém te pagou de volta (acerto, não é entrada) */
+  dir: 'in' | 'out' | 'back'
   open?: () => void
 }
 
@@ -98,9 +99,16 @@ export default function Me() {
         t.direction === 'in'
           ? `${p?.name ?? 'Alguém'} te pagou`
           : `Você pagou ${p?.name ?? 'alguém'}`,
-      sub: t.note || 'acerto',
+      sub:
+        t.direction === 'in'
+          ? t.note
+            ? `acerto, ${t.note}`
+            : 'acerto'
+          : t.note
+            ? `acerto, ${t.note}`
+            : 'acerto',
       amount: t.amount,
-      dir: t.direction,
+      dir: t.direction === 'in' ? 'back' : 'out',
       open: () => openEntry({ kind: 'transfer', id: t.id }),
     })
   }
@@ -129,6 +137,8 @@ export default function Me() {
     })
   moves.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   const entrou = sumCents(moves.filter((m) => m.dir === 'in').map((m) => m.amount))
+  const back = moves.filter((m) => m.dir === 'back')
+  const backTotal = sumCents(back.map((m) => m.amount))
   const saiu = sumCents(moves.filter((m) => m.dir === 'out').map((m) => m.amount))
 
   // ainda vai sair: no ciclo da vez, tudo que está a pagar; nos próximos, o que já está comprometido
@@ -198,7 +208,8 @@ export default function Me() {
         />
       </div>
       <p className="text-label-3 mt-2 text-[12px] leading-4">
-        Saiu = faturas pagas, acertos que você fez e gastos no Pix, débito ou dinheiro.
+        Entrou = só as entradas que você lançou (o que te pagaram de volta não conta). Saiu =
+        faturas pagas, acertos que você fez e gastos no Pix, débito ou dinheiro.
         {month === focus ? ' Vai sair = faturas em aberto e o que você deve a alguém.' : ''}
       </p>
 
@@ -314,41 +325,25 @@ export default function Me() {
         </button>
       )}
 
-      <div className="mt-7">
-        <PaperTitle>Entrou e saiu</PaperTitle>
-      </div>
-      {moves.length === 0 ? (
-        <Empty title={`Nada entrou nem saiu em ${monthName(month)}`}>
-          Entradas, faturas pagas e acertos com as pessoas aparecem aqui.
-        </Empty>
-      ) : (
-        moves.map((m, i) => (
-          <Row
-            key={m.key}
-            onClick={m.open}
-            leading={
-              <RowIcon
-                bg={m.dir === 'in' ? 'var(--green-fill)' : 'var(--lavender-fill)'}
-                color={m.dir === 'in' ? 'var(--green-ink)' : 'var(--lavender-ink)'}
-              >
-                {m.dir === 'in' ? (
-                  <Check size={20} strokeWidth={2.4} />
-                ) : (
-                  <ArrowUpRight size={20} />
-                )}
-              </RowIcon>
-            }
-            title={m.title}
-            subtitle={`${dateShort(m.date)}, ${m.sub}`}
-            trailing={
-              <span className={m.dir === 'in' ? 'text-green-ink' : ''}>
-                {m.dir === 'in' ? '+ ' : '− '}
-                {brl(m.amount)}
-              </span>
-            }
-            last={i === moves.length - 1}
-          />
-        ))
+      <MoveSection
+        title="Entradas"
+        total={entrou}
+        rows={moves.filter((m) => m.dir === 'in')}
+        empty={`Nenhuma entrada em ${monthName(month)}. Lance salário, freela ou venda em Novo lançamento, Entrada.`}
+      />
+      <MoveSection
+        title="Saídas"
+        total={saiu}
+        rows={moves.filter((m) => m.dir === 'out')}
+        empty={`Nada saiu ainda em ${monthName(month)}. Faturas pagas, acertos que você fez e gastos no Pix, débito ou dinheiro aparecem aqui.`}
+      />
+      {back.length > 0 && (
+        <MoveSection
+          title="Te pagaram de volta"
+          total={backTotal}
+          note="Acertos de quem te devia. Não contam como entrada: é o seu dinheiro voltando."
+          rows={back}
+        />
       )}
     </Page>
   )
@@ -388,5 +383,67 @@ function Tile({
         {muted ? '–' : brl(value).replace(/,\d\d$/, '')}
       </span>
     </div>
+  )
+}
+
+function MoveSection({
+  title,
+  total,
+  rows,
+  note,
+  empty,
+}: {
+  title: string
+  total: Cents
+  rows: Move[]
+  note?: string
+  empty?: string
+}) {
+  return (
+    <section className="mt-7">
+      <PaperTitle
+        action={
+          rows.length ? (
+            <span className="num text-ink-2 text-[15px] font-semibold">{brl(total)}</span>
+          ) : undefined
+        }
+      >
+        {title}
+      </PaperTitle>
+      {note && <p className="text-ink-2 mb-1 text-[13px]">{note}</p>}
+      {rows.length === 0 ? (
+        <p className="text-ink-2 py-2 text-[14px]">{empty}</p>
+      ) : (
+        rows.map((m, i) => (
+          <Row
+            key={m.key}
+            onClick={m.open}
+            leading={
+              <RowIcon
+                bg={m.dir === 'out' ? 'var(--lavender-fill)' : 'var(--green-fill)'}
+                color={m.dir === 'out' ? 'var(--lavender-ink)' : 'var(--green-ink)'}
+              >
+                {m.dir === 'in' ? (
+                  <ArrowDownLeft size={20} />
+                ) : m.dir === 'back' ? (
+                  <Check size={20} strokeWidth={2.4} />
+                ) : (
+                  <ArrowUpRight size={20} />
+                )}
+              </RowIcon>
+            }
+            title={m.title}
+            subtitle={`${dateShort(m.date)}, ${m.sub}`}
+            trailing={
+              <span className={m.dir === 'in' ? 'text-green-ink' : ''}>
+                {m.dir === 'in' ? '+ ' : m.dir === 'out' ? '− ' : ''}
+                {brl(m.amount)}
+              </span>
+            }
+            last={i === rows.length - 1}
+          />
+        ))
+      )}
+    </section>
   )
 }
