@@ -1,7 +1,15 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, switchDatabase, LOCAL_DB, ContadorDB } from '@/db/db'
-import { getSettings, readAll, saveExpense, savePerson, saveSettings, softDelete, wipeAll } from '@/db/repo'
+import {
+  getSettings,
+  readAll,
+  saveExpense,
+  savePerson,
+  saveSettings,
+  softDelete,
+  wipeAll,
+} from '@/db/repo'
 import { pendingCount, syncOnce, type Remote, type RemoteRecord } from './engine'
 import { migrateDeviceData } from './migrate'
 
@@ -22,8 +30,7 @@ class FakeCloud {
       pull: async ({ from, inclusive, limit }) =>
         [...this.rows.values()]
           .filter(
-            (r) =>
-              !from || (inclusive ? r.server_updated_at >= from : r.server_updated_at > from),
+            (r) => !from || (inclusive ? r.server_updated_at >= from : r.server_updated_at > from),
           )
           .sort((a, b) => (a.server_updated_at < b.server_updated_at ? -1 : 1))
           .slice(0, limit),
@@ -90,7 +97,9 @@ describe('sincronização', () => {
     await onDevice(B, () => syncOnce(cloud.remote()))
 
     // B edita primeiro e fica sem internet
-    await onDevice(B, () => savePerson({ id, name: 'João (B)', phone: '', color: '#000', note: '' }))
+    await onDevice(B, () =>
+      savePerson({ id, name: 'João (B)', phone: '', color: '#000', note: '' }),
+    )
     await new Promise((r) => setTimeout(r, 5))
     // A edita depois e sincroniza
     await onDevice(A, async () => {
@@ -128,7 +137,11 @@ describe('sincronização', () => {
   it('o nome e a chave Pix também vão para os outros aparelhos', async () => {
     const cloud = new FakeCloud()
     await onDevice(A, async () => {
-      await saveSettings({ myName: 'Chefe', pixKey: 'chave-pix', photo: 'data:image/jpeg;base64,AAAA' })
+      await saveSettings({
+        myName: 'Chefe',
+        pixKey: 'chave-pix',
+        photo: 'data:image/jpeg;base64,AAAA',
+      })
       await syncOnce(cloud.remote())
     })
     const s = await onDevice(B, async () => {
@@ -142,9 +155,9 @@ describe('sincronização', () => {
 
   it('ignora registros estragados que venham da nuvem', async () => {
     const cloud = new FakeCloud()
-    await cloud.remote().push([
-      { id: 'x', kind: 'people', data: { nada: true }, updated_at: 1, deleted_at: null },
-    ])
+    await cloud
+      .remote()
+      .push([{ id: 'x', kind: 'people', data: { nada: true }, updated_at: 1, deleted_at: null }])
     const data = await onDevice(A, async () => {
       await syncOnce(cloud.remote())
       return readAll()

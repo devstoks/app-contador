@@ -1,4 +1,11 @@
-import { db, DATA_TABLES, SETTINGS_ID, type DataTable, type OutboxRow, type SyncKind } from '@/db/db'
+import {
+  db,
+  DATA_TABLES,
+  SETTINGS_ID,
+  type DataTable,
+  type OutboxRow,
+  type SyncKind,
+} from '@/db/db'
 import { recordSchemas } from '@/db/backup'
 import { getSettings } from '@/db/repo'
 import { DEFAULT_SETTINGS, type BaseRecord } from '@/domain/types'
@@ -44,7 +51,13 @@ export async function push(remote: Remote): Promise<number> {
     for (const e of chunk) {
       if (e.kind === 'settings') {
         const s = await getSettings()
-        rows.push({ id: SETTINGS_ID, kind: 'settings', data: s, updated_at: s.updatedAt, deleted_at: null })
+        rows.push({
+          id: SETTINGS_ID,
+          kind: 'settings',
+          data: s,
+          updated_at: s.updatedAt,
+          deleted_at: null,
+        })
         pushed.set(e.key, s.updatedAt)
         continue
       }
@@ -53,7 +66,13 @@ export async function push(remote: Remote): Promise<number> {
         missing.push(e)
         continue
       }
-      rows.push({ id: r.id, kind: e.kind, data: r, updated_at: r.updatedAt, deleted_at: r.deletedAt })
+      rows.push({
+        id: r.id,
+        kind: e.kind,
+        data: r,
+        updated_at: r.updatedAt,
+        deleted_at: r.deletedAt,
+      })
       pushed.set(e.key, r.updatedAt)
     }
     if (rows.length) await remote.push(rows)

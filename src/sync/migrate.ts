@@ -47,10 +47,11 @@ export async function migrateDeviceData(userId: string, force = false): Promise<
         for (const t of DATA_TABLES) {
           const table = db.table(t)
           const existing = (await table.bulkGet(rows[t].map((r) => r.id))) as (
-            | BaseRecord
-            | undefined
+            BaseRecord | undefined
           )[]
-          const toPut = rows[t].filter((r, i) => !existing[i] || existing[i]!.updatedAt < r.updatedAt)
+          const toPut = rows[t].filter(
+            (r, i) => !existing[i] || existing[i]!.updatedAt < r.updatedAt,
+          )
           if (!toPut.length) continue
           moved += toPut.length
           await table.bulkPut(toPut)
@@ -100,7 +101,8 @@ export async function deviceDataSummary(): Promise<DeviceDataSummary> {
       transfers: await count('transfers'),
       total: 0,
     }
-    s.total = s.people + s.cards + s.expenses + s.incomes + s.transfers + (await count('invoicePayments'))
+    s.total =
+      s.people + s.cards + s.expenses + s.incomes + s.transfers + (await count('invoicePayments'))
     return s
   } finally {
     legacy.close()

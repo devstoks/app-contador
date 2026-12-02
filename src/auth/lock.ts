@@ -41,7 +41,9 @@ const store = {
 
 const enc = (s: string) => new TextEncoder().encode(s)
 const toB64 = (buf: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(buf instanceof Uint8Array ? buf : new Uint8Array(buf))))
+  btoa(
+    String.fromCharCode(...new Uint8Array(buf instanceof Uint8Array ? buf : new Uint8Array(buf))),
+  )
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n))
 const concat = (a: Uint8Array, b: Uint8Array) => {
@@ -163,7 +165,13 @@ export async function setPin(uid: string, pin: string): Promise<void> {
   const salt = random(16)
   const alg: PinRecord['alg'] = hasSubtle() ? 'pbkdf2' : 'sha256x'
   const iter = alg === 'pbkdf2' ? 150_000 : 4_000
-  const rec: PinRecord = { v: 1, alg, salt: toB64(salt), hash: await derive(pin, salt, alg, iter), iter }
+  const rec: PinRecord = {
+    v: 1,
+    alg,
+    salt: toB64(salt),
+    hash: await derive(pin, salt, alg, iter),
+    iter,
+  }
   store.set(pinKey(uid), JSON.stringify(rec))
   resetFails(uid)
 }

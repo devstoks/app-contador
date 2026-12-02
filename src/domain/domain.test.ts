@@ -61,6 +61,8 @@ const data = (p: Partial<AppData>): AppData => ({
   incomes: [],
   transfers: [],
   invoicePayments: [],
+  savings: [],
+  savingsMoves: [],
   ...p,
 })
 
@@ -327,29 +329,85 @@ describe('mensagem de cobrança', () => {
 describe('cartão de outra pessoa pago direto por quem usou', () => {
   const m = '2026-11'
   it('compra toda de outra pessoa no cartão da Mãe não vira dívida minha', () => {
-    const d = data({ expenses: [exp({ cardId: 'mae-card', amount: 56900, splits: [{ personId: 'joao', amount: 56900 }] })] })
+    const d = data({
+      expenses: [
+        exp({ cardId: 'mae-card', amount: 56900, splits: [{ personId: 'joao', amount: 56900 }] }),
+      ],
+    })
     expect(personSummary(d, 'mae', m)!.balance).toBe(0)
     expect(personSummary(d, 'joao', m)!.balance).toBe(0)
     expect(monthSummary(d, m).outflow.thirdParty).toBe(0)
   })
   it('escolhendo "eu pago e cobro" volta a regra antiga', () => {
     const d = data({
-      expenses: [exp({ cardId: 'mae-card', amount: 56900, othersPayOwner: false, splits: [{ personId: 'joao', amount: 56900 }] })],
+      expenses: [
+        exp({
+          cardId: 'mae-card',
+          amount: 56900,
+          othersPayOwner: false,
+          splits: [{ personId: 'joao', amount: 56900 }],
+        }),
+      ],
     })
     expect(personSummary(d, 'mae', m)!.balance).toBe(-56900)
     expect(personSummary(d, 'joao', m)!.balance).toBe(56900)
   })
   it('dividida comigo e marcada como direto: devo só a minha parte', () => {
     const d = data({
-      expenses: [exp({ cardId: 'mae-card', amount: 10000, othersPayOwner: true, splits: [{ personId: 'joao', amount: 6000 }] })],
+      expenses: [
+        exp({
+          cardId: 'mae-card',
+          amount: 10000,
+          othersPayOwner: true,
+          splits: [{ personId: 'joao', amount: 6000 }],
+        }),
+      ],
     })
     expect(personSummary(d, 'mae', m)!.balance).toBe(-4000)
     expect(personSummary(d, 'joao', m)!.balance).toBe(0)
     expect(monthSummary(d, m).outflow.thirdParty).toBe(4000)
   })
   it('dividida comigo sem escolha salva: continua eu pago e cobro', () => {
-    const d = data({ expenses: [exp({ cardId: 'mae-card', amount: 10000, splits: [{ personId: 'joao', amount: 6000 }] })] })
+    const d = data({
+      expenses: [
+        exp({ cardId: 'mae-card', amount: 10000, splits: [{ personId: 'joao', amount: 6000 }] }),
+      ],
+    })
     expect(personSummary(d, 'mae', m)!.balance).toBe(-10000)
     expect(personSummary(d, 'joao', m)!.balance).toBe(6000)
+  })
+})
+
+describe('cofrinhos', () => {
+  it('soma guardado e tirado por cofrinho e no total', async () => {
+    const { boxViews, cashTotal } = await import('./savings')
+    const box = (id: string) => ({
+      ...base,
+      id,
+      name: id,
+      color: '#000',
+      goal: 100000,
+      note: '',
+      archived: false,
+    })
+    const mv = (boxId: string, amount: number) => ({
+      ...base,
+      id: Math.random().toString(36),
+      boxId,
+      amount,
+      date: '2026-12-01',
+      note: '',
+    })
+    const d = data({
+      savings: [box('caixa'), box('viagem')],
+      savingsMoves: [mv('caixa', 50000), mv('caixa', -10000), mv('viagem', 25000)],
+    })
+    const v = boxViews(d)
+    expect(v.map((x) => [x.box.id, x.balance])).toEqual([
+      ['caixa', 40000],
+      ['viagem', 25000],
+    ])
+    expect(v[0]!.progress).toBe(0.4)
+    expect(cashTotal(d)).toBe(65000)
   })
 })

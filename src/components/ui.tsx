@@ -273,12 +273,7 @@ export function MoneyInput({
       )}
       onClick={() => ref.current?.focus()}
     >
-      <span
-        className={cx(
-          'text-label-3 font-semibold',
-          hero ? 'text-[28px]' : 'text-[15px]',
-        )}
-      >
+      <span className={cx('text-label-3 font-semibold', hero ? 'text-[28px]' : 'text-[15px]')}>
         R$
       </span>
       <span className={cx('min-w-0', hero ? 'inline-grid' : 'flex-1')}>
@@ -410,7 +405,11 @@ export function BigAmount({
   return (
     <span
       className={cx('num font-bold whitespace-nowrap', className)}
-      style={{ fontSize: size, lineHeight: `${Math.round(size * 1.18)}px`, letterSpacing: -size * 0.027 }}
+      style={{
+        fontSize: size,
+        lineHeight: `${Math.round(size * 1.18)}px`,
+        letterSpacing: -size * 0.027,
+      }}
     >
       {shown < 0 && '−'}
       {whole}
@@ -530,7 +529,12 @@ export function Row({
   const body = (
     <>
       {leading}
-      <span className={cx('flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5', !last && 'border-paper-sep border-b')}>
+      <span
+        className={cx(
+          'flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5',
+          !last && 'border-paper-sep border-b',
+        )}
+      >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] leading-[21px] font-semibold">{title}</span>
           {subtitle && (
@@ -599,7 +603,12 @@ export function Empty({
     <div className={cx('px-2 py-8 text-center', paper ? 'text-ink' : 'text-label')}>
       <p className="text-[17px] font-semibold">{title}</p>
       {children && (
-        <p className={cx('mx-auto mt-1 max-w-[34ch] text-[15px]', paper ? 'text-ink-2' : 'text-label-2')}>
+        <p
+          className={cx(
+            'mx-auto mt-1 max-w-[34ch] text-[15px]',
+            paper ? 'text-ink-2' : 'text-label-2',
+          )}
+        >
           {children}
         </p>
       )}

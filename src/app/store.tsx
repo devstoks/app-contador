@@ -49,6 +49,8 @@ const EMPTY: AppData = {
   incomes: [],
   transfers: [],
   invoicePayments: [],
+  savings: [],
+  savingsMoves: [],
 }
 const Ctx = createContext<Store | null>(null)
 

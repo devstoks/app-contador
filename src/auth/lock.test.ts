@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { __test, checkPin, failCount, hasPin, maskEmail, registerFail, setPin, weakPin, clearLock } from './lock'
+import {
+  __test,
+  checkPin,
+  failCount,
+  hasPin,
+  maskEmail,
+  registerFail,
+  setPin,
+  weakPin,
+  clearLock,
+} from './lock'
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
 

@@ -124,7 +124,9 @@ function authError(message: string | undefined): string {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   // sem Supabase configurado, o app abre direto (dados só neste aparelho)
-  const [screen, setScreen] = useState<Screen>(() => (supabase ? { name: 'boot' } : { name: 'ready' }))
+  const [screen, setScreen] = useState<Screen>(() =>
+    supabase ? { name: 'boot' } : { name: 'ready' },
+  )
   const [account, setAccount] = useState<Account | null>(null)
   const [moved, setMoved] = useState(0)
   const [bioAvailable, setBioAvailable] = useState(false)
@@ -174,26 +176,29 @@ export function AuthGate({ children }: { children: ReactNode }) {
    * Sai da conta. O PIN deste aparelho continua guardado (ao entrar de novo com a senha não pede
    * para criar outro), a não ser que `dropPin` (esqueceu o PIN / errou demais), outra conta ou apagar tudo.
    */
-  const leave = useCallback(async (notice?: string, forget = false, wipe = false, dropPin = false) => {
-    const acc = accountRef.current
-    leavingRef.current = true
-    stopSync()
-    forgetActive()
-    if (acc && (dropPin || forget || wipe)) lock.clearLock(acc.id)
-    if (forget) lock.forgetAccount()
-    setAccount(null)
-    accountRef.current = null
-    if (wipe && acc) {
-      // apaga o banco da conta neste aparelho (a cópia da nuvem continua)
-      await db.delete().catch(() => undefined)
-      switchDatabase(LOCAL_DB)
-    }
-    await supabase?.auth.signOut({ scope: 'local' }).catch(() => undefined)
-    setScreen(lock.rememberedAccount() ? { name: 'signin', notice } : { name: 'welcome' })
-    setTimeout(() => {
-      leavingRef.current = false
-    }, 500)
-  }, [])
+  const leave = useCallback(
+    async (notice?: string, forget = false, wipe = false, dropPin = false) => {
+      const acc = accountRef.current
+      leavingRef.current = true
+      stopSync()
+      forgetActive()
+      if (acc && (dropPin || forget || wipe)) lock.clearLock(acc.id)
+      if (forget) lock.forgetAccount()
+      setAccount(null)
+      accountRef.current = null
+      if (wipe && acc) {
+        // apaga o banco da conta neste aparelho (a cópia da nuvem continua)
+        await db.delete().catch(() => undefined)
+        switchDatabase(LOCAL_DB)
+      }
+      await supabase?.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      setScreen(lock.rememberedAccount() ? { name: 'signin', notice } : { name: 'welcome' })
+      setTimeout(() => {
+        leavingRef.current = false
+      }, 500)
+    },
+    [],
+  )
 
   /* ---------------- início ---------------- */
   useEffect(() => {
@@ -327,7 +332,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (error) return authError(error.message)
     const { data: s } = await supabase.auth.getSession()
     if (s.session) await enter(s.session, 'password')
-    else if (data.user) setScreen({ name: 'signin', notice: 'Senha trocada. Entre com a senha nova.' })
+    else if (data.user)
+      setScreen({ name: 'signin', notice: 'Senha trocada. Entre com a senha nova.' })
     return null
   }
 
@@ -505,7 +511,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
           autoBiometric
           onPin={tryPin}
           onBiometric={tryBiometric}
-          onForgot={() => void leave('Entre com sua senha para criar um PIN novo.', false, false, true)}
+          onForgot={() =>
+            void leave('Entre com sua senha para criar um PIN novo.', false, false, true)
+          }
           onOtherAccount={() => void leave(undefined, true)}
         />
       )

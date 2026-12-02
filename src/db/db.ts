@@ -5,6 +5,8 @@ import type {
   Income,
   InvoicePayment,
   Person,
+  SavingsBox,
+  SavingsMove,
   Settings,
   Transfer,
 } from '@/domain/types'
@@ -21,6 +23,8 @@ export const DATA_TABLES = [
   'incomes',
   'transfers',
   'invoicePayments',
+  'savings',
+  'savingsMoves',
 ] as const
 export type DataTable = (typeof DATA_TABLES)[number]
 
@@ -49,6 +53,8 @@ export class ContadorDB extends Dexie {
   incomes!: EntityTable<Income, 'id'>
   transfers!: EntityTable<Transfer, 'id'>
   invoicePayments!: EntityTable<InvoicePayment, 'id'>
+  savings!: EntityTable<SavingsBox, 'id'>
+  savingsMoves!: EntityTable<SavingsMove, 'id'>
   meta!: EntityTable<MetaRow, 'key'>
   outbox!: EntityTable<OutboxRow, 'key'>
 
@@ -64,6 +70,7 @@ export class ContadorDB extends Dexie {
       meta: 'key',
     })
     this.version(2).stores({ outbox: 'key, stamp' })
+    this.version(3).stores({ savings: 'id, updatedAt', savingsMoves: 'id, boxId, date, updatedAt' })
   }
 }
 

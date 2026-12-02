@@ -182,6 +182,24 @@ const ME_ICON = (on: boolean) => (
   </svg>
 )
 
+const PIGGY_ICON = (on: boolean) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={on ? 2.5 : 2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" />
+    <path d="M16 10h.01" />
+    <path d="M2 8v1a2 2 0 0 0 2 2h1" />
+  </svg>
+)
+
 const TABS = [
   {
     to: '/',
@@ -278,6 +296,7 @@ const MOBILE_TABS = [
 const TITLES: Record<string, string> = {
   '': 'Início',
   eu: 'Minha parte',
+  carteira: 'Carteira',
   faturas: 'Faturas',
   pessoas: 'Pessoas',
   gastos: 'Gastos',
@@ -437,6 +456,7 @@ function SideBar() {
       items: [
         { to: '/', label: 'Início', icon: TABS[0]!.icon },
         { to: '/eu', label: 'Minha parte', icon: ME_ICON },
+        { to: '/carteira', label: 'Carteira', icon: PIGGY_ICON },
       ],
     },
     {
@@ -632,7 +652,9 @@ function TabBar() {
               className={({ isActive }) =>
                 cx(
                   'flex flex-col items-center gap-[3px] text-[10px] font-semibold whitespace-nowrap',
-                  isActive || (t.to === '/eu' && pathname.startsWith('/gastos'))
+                  isActive ||
+                    (t.to === '/eu' &&
+                      (pathname.startsWith('/gastos') || pathname.startsWith('/carteira')))
                     ? 'text-ink'
                     : 'text-ink-2',
                 )
@@ -640,7 +662,11 @@ function TabBar() {
             >
               {({ isActive }) => (
                 <>
-                  {t.icon(isActive || (t.to === '/eu' && pathname.startsWith('/gastos')))}
+                  {t.icon(
+                    isActive ||
+                      (t.to === '/eu' &&
+                        (pathname.startsWith('/gastos') || pathname.startsWith('/carteira'))),
+                  )}
                   {t.label}
                 </>
               )}

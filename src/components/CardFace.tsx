@@ -28,16 +28,22 @@ export function CardFace({
         <span className="truncate text-[17px] font-bold">{card.name}</span>
         <span
           className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold"
-          style={{ background: fg === '#FFFFFF' ? 'rgb(255 255 255 / 0.18)' : 'rgb(10 10 10 / 0.1)' }}
+          style={{
+            background: fg === '#FFFFFF' ? 'rgb(255 255 255 / 0.18)' : 'rgb(10 10 10 / 0.1)',
+          }}
         >
           {status.text}
         </span>
       </span>
       <span>
-        <span className="block text-[13px] font-medium opacity-70">Fatura de {monthName(invoice.month)}</span>
+        <span className="block text-[13px] font-medium opacity-70">
+          Fatura de {monthName(invoice.month)}
+        </span>
         <span className="num block text-[30px] leading-9 font-bold tracking-[-0.8px]">
           {brl(invoice.open || invoice.total).replace(/,(\d\d)$/, '')}
-          <span className="text-[20px] opacity-55">{brl(invoice.open || invoice.total).match(/,\d\d$/)?.[0]}</span>
+          <span className="text-[20px] opacity-55">
+            {brl(invoice.open || invoice.total).match(/,\d\d$/)?.[0]}
+          </span>
         </span>
       </span>
       <span className="flex justify-between gap-2 text-[13px]">
@@ -45,7 +51,9 @@ export function CardFace({
           <span className="opacity-70">sua parte </span>
           <b className="num font-semibold">{brl(invoice.mine)}</b>
         </span>
-        {invoice.dueDate && <span className="font-semibold">vence {dateShort(invoice.dueDate)}</span>}
+        {invoice.dueDate && (
+          <span className="font-semibold">vence {dateShort(invoice.dueDate)}</span>
+        )}
       </span>
     </>
   )
@@ -93,7 +101,9 @@ export function CardTile({
         <span className="truncate text-[17px] font-bold">{card.name}</span>
         <span
           className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold"
-          style={{ background: fg === '#FFFFFF' ? 'rgb(255 255 255 / 0.18)' : 'rgb(10 10 10 / 0.1)' }}
+          style={{
+            background: fg === '#FFFFFF' ? 'rgb(255 255 255 / 0.18)' : 'rgb(10 10 10 / 0.1)',
+          }}
         >
           {st.text}
         </span>
@@ -107,8 +117,14 @@ export function CardTile({
       </span>
       <span className="flex items-end justify-between gap-3">
         <span className="min-w-0 text-[13px] leading-[18px]">
-          {invoice.dueDate && <span className="block font-semibold">vence {dateShort(invoice.dueDate)}</span>}
-          {invoice.others > 0 && <span className="block truncate opacity-70">{brl(invoice.others)} de outras pessoas</span>}
+          {invoice.dueDate && (
+            <span className="block font-semibold">vence {dateShort(invoice.dueDate)}</span>
+          )}
+          {invoice.others > 0 && (
+            <span className="block truncate opacity-70">
+              {brl(invoice.others)} de outras pessoas
+            </span>
+          )}
         </span>
         <Sparkline values={trend} color={fg} />
       </span>

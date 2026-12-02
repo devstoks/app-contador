@@ -95,8 +95,12 @@ export default function Profile() {
 
       <div className="mt-2 flex flex-col items-center text-center">
         <PhotoPicker name={name || auth.account?.email || 'C'} />
-        <h1 className="mt-4 text-[28px] leading-[34px] font-bold tracking-[-0.5px]">{name || 'Seu perfil'}</h1>
-        <p className="text-label-2 mt-1 text-[15px]">{auth.account?.email ?? 'Usando só neste aparelho'}</p>
+        <h1 className="mt-4 text-[28px] leading-[34px] font-bold tracking-[-0.5px]">
+          {name || 'Seu perfil'}
+        </h1>
+        <p className="text-label-2 mt-1 text-[15px]">
+          {auth.account?.email ?? 'Usando só neste aparelho'}
+        </p>
         {cloud && <div className="mt-3">{syncPill}</div>}
       </div>
 
@@ -134,7 +138,10 @@ export default function Profile() {
 
       <InstallCard tone="dark" className="mt-6" />
 
-      <Group title="Seus dados" footer="O nome e a chave Pix vão no fim da mensagem de cobrança do WhatsApp.">
+      <Group
+        title="Seus dados"
+        footer="O nome e a chave Pix vão no fim da mensagem de cobrança do WhatsApp."
+      >
         <ProfileFields key={`${settings.myName}|${settings.pixKey}`} />
       </Group>
 
@@ -190,7 +197,9 @@ export default function Profile() {
               await syncNow()
               // só apaga se tudo já está na nuvem (senão perderia o que não subiu)
               if (!navigator.onLine || (await pendingCount()) > 0)
-                return toast('Ainda tem mudanças que não subiram para a nuvem. Conecte na internet e tente de novo.')
+                return toast(
+                  'Ainda tem mudanças que não subiram para a nuvem. Conecte na internet e tente de novo.',
+                )
               await auth.signOutAndWipe()
             }}
           >
@@ -234,7 +243,13 @@ function PhotoPicker({ name }: { name: string }) {
           <Camera size={16} aria-hidden />
         </span>
       </button>
-      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => void pick(e.target.files?.[0])}
+      />
       {settings.photo ? (
         <button
           type="button"
@@ -247,7 +262,11 @@ function PhotoPicker({ name }: { name: string }) {
           Remover foto
         </button>
       ) : (
-        <button type="button" className="text-lime mt-2 text-[13px] font-semibold" onClick={() => ref.current?.click()}>
+        <button
+          type="button"
+          className="text-lime mt-2 text-[13px] font-semibold"
+          onClick={() => ref.current?.click()}
+        >
           Adicionar foto
         </button>
       )}

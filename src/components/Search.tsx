@@ -9,15 +9,18 @@ import { Avatar, cx } from './ui'
 import { CardSwatch } from './CardFace'
 
 type Hit =
-  | { kind: 'expense' | 'income'; id: string; title: string; sub: string; amount: number; category: string }
+  | {
+      kind: 'expense' | 'income'
+      id: string
+      title: string
+      sub: string
+      amount: number
+      category: string
+    }
   | { kind: 'person'; id: string; title: string; color: string }
   | { kind: 'card'; id: string; title: string; color: string }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /** Busca rápida (computador): gastos, entradas, pessoas e cartões. Atalho: tecla "/". */
 export function SearchBox() {
@@ -44,8 +47,12 @@ export function SearchBox() {
     const s = norm(q.trim())
     if (s.length < 2) return []
     const out: Hit[] = []
-    for (const p of data.people) if (norm(p.name).includes(s)) out.push({ kind: 'person', id: p.id, title: p.name, color: p.color })
-    for (const c of data.cards) if (norm(c.name).includes(s)) out.push({ kind: 'card', id: c.id, title: c.name, color: c.color })
+    for (const p of data.people)
+      if (norm(p.name).includes(s))
+        out.push({ kind: 'person', id: p.id, title: p.name, color: p.color })
+    for (const c of data.cards)
+      if (norm(c.name).includes(s))
+        out.push({ kind: 'card', id: c.id, title: c.name, color: c.color })
     const exps = data.expenses
       .filter((e) => norm(`${e.description} ${e.category} ${e.note}`).includes(s))
       .sort((a, b) => (a.date < b.date ? 1 : -1))
@@ -61,8 +68,17 @@ export function SearchBox() {
         category: e.category,
       })
     }
-    for (const i of data.incomes.filter((i) => norm(`${i.description} ${i.category}`).includes(s)).slice(0, 3))
-      out.push({ kind: 'income', id: i.id, title: i.description, sub: dateShort(i.date), amount: i.amount, category: i.category })
+    for (const i of data.incomes
+      .filter((i) => norm(`${i.description} ${i.category}`).includes(s))
+      .slice(0, 3))
+      out.push({
+        kind: 'income',
+        id: i.id,
+        title: i.description,
+        sub: dateShort(i.date),
+        amount: i.amount,
+        category: i.category,
+      })
     return out.slice(0, 9)
   }, [q, data, index])
 
@@ -77,7 +93,11 @@ export function SearchBox() {
 
   return (
     <div className="relative w-[320px]">
-      <SearchIcon size={16} className="text-label-3 pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2" aria-hidden />
+      <SearchIcon
+        size={16}
+        className="text-label-3 pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+        aria-hidden
+      />
       <input
         ref={ref}
         type="search"
@@ -103,10 +123,14 @@ export function SearchBox() {
         }}
         className="bg-surface border-sep placeholder:text-label-3 h-10 w-full rounded-xl border pr-10 pl-10 text-[14px] outline-none transition focus:border-[var(--lime)]"
       />
-      <kbd className="text-label-3 border-sep pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border px-1.5 text-[11px]">/</kbd>
+      <kbd className="text-label-3 border-sep pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded border px-1.5 text-[11px]">
+        /
+      </kbd>
       {open && q.trim().length >= 2 && (
         <div className="bg-surface border-sep anim-pop absolute top-12 left-0 z-50 w-[380px] overflow-hidden rounded-2xl border p-1.5 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.8)]">
-          {hits.length === 0 && <p className="text-label-2 px-3 py-4 text-[14px]">Nada encontrado para “{q}”.</p>}
+          {hits.length === 0 && (
+            <p className="text-label-2 px-3 py-4 text-[14px]">Nada encontrado para “{q}”.</p>
+          )}
           {hits.map((h, i) => (
             <button
               key={`${h.kind}${h.id}`}
@@ -114,7 +138,10 @@ export function SearchBox() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => go(h)}
               onMouseEnter={() => setActive(i)}
-              className={cx('flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left', i === active && 'bg-surface-2')}
+              className={cx(
+                'flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left',
+                i === active && 'bg-surface-2',
+              )}
             >
               {h.kind === 'person' ? (
                 <Avatar name={h.title} color={h.color} size={32} />
@@ -134,7 +161,12 @@ export function SearchBox() {
                 </span>
               </span>
               {'amount' in h && (
-                <span className={cx('num text-[14px] font-semibold', h.kind === 'income' && 'text-lime')}>
+                <span
+                  className={cx(
+                    'num text-[14px] font-semibold',
+                    h.kind === 'income' && 'text-lime',
+                  )}
+                >
                   {h.kind === 'income' ? '+ ' : ''}
                   {brl(h.amount)}
                 </span>

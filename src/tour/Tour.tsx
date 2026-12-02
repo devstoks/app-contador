@@ -76,7 +76,11 @@ const STEPS: Step[] = [
 
 /** Os passos em que a pessoa precisa fazer algo (para o "Passo 1 de 3"). */
 const ACTION_STEPS = STEPS.filter((s) => s.count)
-const ROUTE_NAMES: Record<string, string> = { '/faturas': 'Faturas', '/pessoas': 'Pessoas', '/': 'Início' }
+const ROUTE_NAMES: Record<string, string> = {
+  '/faturas': 'Faturas',
+  '/pessoas': 'Pessoas',
+  '/': 'Início',
+}
 
 interface TourCtx {
   step: StepId | null
@@ -278,7 +282,10 @@ function Coach({
             boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.55)',
           }}
         >
-          <span className="absolute inset-0 rounded-2xl" style={{ animation: 'pulse-ring 1.4s ease-out infinite' }} />
+          <span
+            className="absolute inset-0 rounded-2xl"
+            style={{ animation: 'pulse-ring 1.4s ease-out infinite' }}
+          />
         </div>
       )}
       <div
@@ -295,7 +302,13 @@ function Coach({
           {n >= 0 && (
             <span className="flex gap-1" aria-hidden>
               {ACTION_STEPS.map((s, i) => (
-                <span key={s.id} className={cx('h-1.5 rounded-full transition-all', i <= n ? 'bg-lime w-4' : 'bg-surface-3 w-1.5')} />
+                <span
+                  key={s.id}
+                  className={cx(
+                    'h-1.5 rounded-full transition-all',
+                    i <= n ? 'bg-lime w-4' : 'bg-surface-3 w-1.5',
+                  )}
+                />
               ))}
             </span>
           )}
@@ -306,7 +319,11 @@ function Coach({
           {step.id === 'done' ? (
             <span />
           ) : (
-            <button type="button" onClick={onSkip} className="text-label-2 hover:text-label py-2 text-[14px]">
+            <button
+              type="button"
+              onClick={onSkip}
+              className="text-label-2 hover:text-label py-2 text-[14px]"
+            >
               Pular tutorial
             </button>
           )}
@@ -323,7 +340,9 @@ function Coach({
               <Check size={15} aria-hidden /> Já tenho, próximo
             </Button>
           ) : (
-            <span className="text-label-3 text-[13px]">{rect ? 'toque no destaque' : 'procurando…'}</span>
+            <span className="text-label-3 text-[13px]">
+              {rect ? 'toque no destaque' : 'procurando…'}
+            </span>
           )}
         </div>
       </div>

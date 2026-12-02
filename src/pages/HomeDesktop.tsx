@@ -36,17 +36,23 @@ export default function HomeDesktop() {
           </h1>
         </div>
         <div className="anim-rise" style={{ '--i': 1 } as React.CSSProperties}>
-          <p className="text-label-2 text-[14px]">
-            {a.fromPocket >= 0 ? 'Sai do seu bolso neste ciclo' : 'Sobra para você neste ciclo'}
-          </p>
-          <BigAmount value={Math.abs(a.fromPocket)} size={64} />
+          <p className="text-label-2 text-[14px]">Sai do seu bolso neste ciclo</p>
+          {/* mesma conta da Minha parte: só a sua parte dos gastos do ciclo */}
+          <BigAmount value={s.myCost} size={64} />
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {[
-              { label: 'A pagar', value: a.totalPay, tone: '' },
-              { label: 'A receber', value: a.totalReceive, tone: 'text-lime' },
-              { label: `Resultado de ${monthName(a.focus)}`, value: result, tone: result >= 0 ? 'text-lime' : 'text-orange' },
+              { label: 'A pagar agora', value: a.totalPay, tone: '' },
+              { label: 'Vão te devolver', value: a.totalReceive, tone: 'text-lime' },
+              {
+                label: `${result >= 0 ? 'Sobra' : 'Falta'} em ${monthName(a.focus)}`,
+                value: result,
+                tone: result >= 0 ? 'text-lime' : 'text-orange',
+              },
             ].map((t) => (
-              <div key={t.label} className="bg-surface border-sep min-w-[150px] rounded-2xl border px-4 py-3">
+              <div
+                key={t.label}
+                className="bg-surface border-sep min-w-[150px] rounded-2xl border px-4 py-3"
+              >
                 <p className="text-label-2 truncate text-[12px]">{t.label}</p>
                 <p className={cx('num mt-0.5 text-[18px] font-bold', t.tone)}>
                   {t.value < 0 ? '−' : ''}
@@ -62,7 +68,9 @@ export default function HomeDesktop() {
       <section className="mt-10 grid grid-cols-3 gap-4">
         {myCards.map((card, i) => {
           const month = upcomingMonth(data, card, today)
-          const trend = [-5, -4, -3, -2, -1, 0].map((k) => invoiceFor(data, card, addMonths(month, k), today).total)
+          const trend = [-5, -4, -3, -2, -1, 0].map(
+            (k) => invoiceFor(data, card, addMonths(month, k), today).total,
+          )
           return (
             <CardTile
               key={card.id}
@@ -83,13 +91,18 @@ export default function HomeDesktop() {
         >
           <Plus size={26} aria-hidden />
           <span className="text-label text-[16px] font-semibold">Adicionar cartão</span>
-          <span className="max-w-[30ch] text-[13px]">Com o dia que fecha e o dia que vence, o app sabe em qual fatura cai cada compra.</span>
+          <span className="max-w-[30ch] text-[13px]">
+            Com o dia que fecha e o dia que vence, o app sabe em qual fatura cai cada compra.
+          </span>
         </button>
       </section>
 
       {/* o que pagar + quem vai pagar */}
       <section className="mt-6 grid grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] items-start gap-4">
-        <div className="on-paper bg-paper text-ink anim-rise rounded-[22px] p-6" style={{ '--i': 6 } as React.CSSProperties}>
+        <div
+          className="on-paper bg-paper text-ink anim-rise rounded-[22px] p-6"
+          style={{ '--i': 6 } as React.CSSProperties}
+        >
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-ink-2 text-[13px]">Próximos vencimentos</p>
@@ -128,7 +141,10 @@ export default function HomeDesktop() {
           )}
         </div>
 
-        <div className="on-paper bg-paper text-ink anim-rise rounded-[22px] p-6" style={{ '--i': 7 } as React.CSSProperties}>
+        <div
+          className="on-paper bg-paper text-ink anim-rise rounded-[22px] p-6"
+          style={{ '--i': 7 } as React.CSSProperties}
+        >
           <p className="text-ink-2 text-[13px]">Vão te pagar</p>
           <h2 className="text-[20px] font-bold">
             {a.receive.length === 0
@@ -141,15 +157,30 @@ export default function HomeDesktop() {
             {a.receive.map((r) => {
               const sum = personSummary(data, r.person.id, a.focus, index)
               return (
-                <div key={r.key} className="border-paper-sep flex items-center gap-3 border-b py-3 last:border-0">
-                  <Link to={`/pessoas/${r.person.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <div
+                  key={r.key}
+                  className="border-paper-sep flex items-center gap-3 border-b py-3 last:border-0"
+                >
+                  <Link
+                    to={`/pessoas/${r.person.id}`}
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                  >
                     <Avatar name={r.person.name} color={r.person.color} size={40} />
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-semibold">
                         {r.person.name} <span className="text-green-ink num">{brl(r.amount)}</span>
                       </span>
-                      <span className={cx('block text-[13px]', r.overdue > 0 ? 'text-red-ink font-semibold' : 'text-ink-2')}>
-                        {r.overdue > 0 ? `${brl(r.overdue)} em atraso` : r.date ? `até ${dateShort(r.date)}, ${relativeDays(r.date, today)}` : 'sem data'}
+                      <span
+                        className={cx(
+                          'block text-[13px]',
+                          r.overdue > 0 ? 'text-red-ink font-semibold' : 'text-ink-2',
+                        )}
+                      >
+                        {r.overdue > 0
+                          ? `${brl(r.overdue)} em atraso`
+                          : r.date
+                            ? `até ${dateShort(r.date)}, ${relativeDays(r.date, today)}`
+                            : 'sem data'}
                       </span>
                     </span>
                   </Link>
@@ -158,7 +189,11 @@ export default function HomeDesktop() {
                       variant="paper"
                       size="sm"
                       onClick={() =>
-                        window.open(whatsappLink(r.person.phone, chargeMessage(sum, a.focus, settings)), '_blank', 'noopener')
+                        window.open(
+                          whatsappLink(r.person.phone, chargeMessage(sum, a.focus, settings)),
+                          '_blank',
+                          'noopener',
+                        )
                       }
                     >
                       <MessageCircle size={15} aria-hidden /> Cobrar
@@ -168,7 +203,11 @@ export default function HomeDesktop() {
               )
             })}
             {a.receive.length === 0 && (
-              <button type="button" onClick={() => openEntry({ kind: 'expense' })} className="text-link py-6 text-[15px] font-semibold">
+              <button
+                type="button"
+                onClick={() => openEntry({ kind: 'expense' })}
+                className="text-link py-6 text-[15px] font-semibold"
+              >
                 Lançar um gasto de alguém
               </button>
             )}
@@ -180,10 +219,14 @@ export default function HomeDesktop() {
 }
 
 function PayRow({ p, today, onOpen }: { p: PayItem; today: string; onOpen: (to: string) => void }) {
-  const to = p.kind === 'invoice' ? `/faturas/${p.card!.id}?m=${p.month}` : `/pessoas/${p.person!.id}`
+  const to =
+    p.kind === 'invoice' ? `/faturas/${p.card!.id}?m=${p.month}` : `/pessoas/${p.person!.id}`
   const st = p.invoice ? invoiceStatusText(p.invoice, today) : null
   return (
-    <tr onClick={() => onOpen(to)} className="border-paper-sep hover:bg-fill/70 cursor-pointer border-b transition-colors last:border-0">
+    <tr
+      onClick={() => onOpen(to)}
+      className="border-paper-sep hover:bg-fill/70 cursor-pointer border-b transition-colors last:border-0"
+    >
       <td className="py-3 pr-3">
         <span className="flex items-center gap-3">
           {p.kind === 'invoice' ? (
@@ -194,7 +237,9 @@ function PayRow({ p, today, onOpen }: { p: PayItem; today: string; onOpen: (to: 
             <Avatar name={p.person!.name} color={p.person!.color} size={36} />
           )}
           <span>
-            <span className="block font-semibold">{p.kind === 'invoice' ? p.card!.name : `Devolver para ${p.person!.name}`}</span>
+            <span className="block font-semibold">
+              {p.kind === 'invoice' ? p.card!.name : `Devolver para ${p.person!.name}`}
+            </span>
             <span className="text-ink-2 block text-[12px]">
               {p.kind === 'invoice'
                 ? `Fatura de ${monthName(p.month)}`
@@ -205,7 +250,9 @@ function PayRow({ p, today, onOpen }: { p: PayItem; today: string; onOpen: (to: 
           </span>
         </span>
       </td>
-      <td className="text-ink-2 py-3 pr-3">{p.date ? `${dateShort(p.date)}, ${relativeDays(p.date, today)}` : 'sem data'}</td>
+      <td className="text-ink-2 py-3 pr-3">
+        {p.date ? `${dateShort(p.date)}, ${relativeDays(p.date, today)}` : 'sem data'}
+      </td>
       <td className="py-3 pr-3">
         {p.overdue ? (
           <Pill paper tone="red">

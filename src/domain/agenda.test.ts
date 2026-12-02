@@ -4,8 +4,21 @@ import { invoiceFor } from './ledger'
 import type { AppData, Card, Expense, InvoicePayment, Person, Transfer } from './types'
 
 const base = { createdAt: 1, updatedAt: 1, deletedAt: null }
-const person = (id: string, name: string): Person => ({ ...base, id, name, phone: '', color: '#E07AA3', note: '' })
-const card = (id: string, name: string, closingDay: number, dueDay: number, ownerId: string | null = null): Card => ({
+const person = (id: string, name: string): Person => ({
+  ...base,
+  id,
+  name,
+  phone: '',
+  color: '#E07AA3',
+  note: '',
+})
+const card = (
+  id: string,
+  name: string,
+  closingDay: number,
+  dueDay: number,
+  ownerId: string | null = null,
+): Card => ({
   ...base,
   id,
   name,
@@ -59,9 +72,19 @@ function sample(): AppData {
     ],
     incomes: [],
     transfers: [
-      { ...base, id: 't1', personId: 'mae', direction: 'in', amount: 12000, date: '2026-11-28', note: '' } as Transfer,
+      {
+        ...base,
+        id: 't1',
+        personId: 'mae',
+        direction: 'in',
+        amount: 12000,
+        date: '2026-11-28',
+        note: '',
+      } as Transfer,
     ],
     invoicePayments: [],
+    savings: [],
+    savingsMoves: [],
   }
 }
 
@@ -99,7 +122,11 @@ describe('o que pagar e receber', () => {
       date: '2026-12-05',
     })
     d.invoicePayments = [paid('in', 40457)]
-    expect(agenda(d, '2026-12-06').pay.filter((p) => p.kind === 'invoice').map((p) => p.card?.name)).toEqual(['Nubank'])
+    expect(
+      agenda(d, '2026-12-06')
+        .pay.filter((p) => p.kind === 'invoice')
+        .map((p) => p.card?.name),
+    ).toEqual(['Nubank'])
     d.invoicePayments.push(paid('nu', 108855))
     // as duas pagas: o ciclo passa para janeiro
     expect(focusMonth(d, '2026-12-11')).toBe('2027-01')

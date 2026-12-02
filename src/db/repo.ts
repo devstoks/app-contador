@@ -13,6 +13,8 @@ import {
   type Income,
   type InvoicePayment,
   type Person,
+  type SavingsBox,
+  type SavingsMove,
   type Settings,
   type Transfer,
 } from '@/domain/types'
@@ -240,6 +242,33 @@ export async function deleteTransfer(id: ID): Promise<void> {
   })
 }
 
+/* ---------------- cofrinhos ---------------- */
+
+export async function saveBox(draft: Draft<SavingsBox>): Promise<SavingsBox> {
+  const existing = draft.id ? await db.savings.get(draft.id) : undefined
+  const row = stamp<SavingsBox>({ ...draft, name: draft.name.trim() || 'Cofrinho' }, existing)
+  await commit('savings', [row])
+  return row
+}
+
+/** Guarda (+) ou tira (−) dinheiro de um cofrinho. */
+export async function moveBox(boxId: ID, amount: Cents, date: DateKey, note = ''): Promise<void> {
+  if (!amount) return
+  await commit('savingsMoves', [stamp<SavingsMove>({ boxId, amount, date, note: note.trim() })])
+}
+
+/** Cofrinho com histórico vira arquivado; vazio some. */
+export async function deleteBox(id: ID): Promise<void> {
+  const moves = await db.savingsMoves.filter((m) => !m.deletedAt && m.boxId === id).toArray()
+  const now = Date.now()
+  if (moves.length)
+    await commit(
+      'savingsMoves',
+      moves.map((m) => touch(m, { deletedAt: now })),
+    )
+  await softDelete('savings', id)
+}
+
 /* ---------------- faturas ---------------- */
 
 export async function payInvoice(
@@ -281,15 +310,18 @@ export async function restore(table: DataTable, id: ID): Promise<void> {
 
 /** Lê tudo que não foi apagado. */
 export async function readAll(): Promise<AppData> {
-  const [people, cards, expenses, incomes, transfers, invoicePayments] = await Promise.all([
-    db.people.filter((r) => !r.deletedAt).toArray(),
-    db.cards.filter((r) => !r.deletedAt).toArray(),
-    db.expenses.filter((r) => !r.deletedAt).toArray(),
-    db.incomes.filter((r) => !r.deletedAt).toArray(),
-    db.transfers.filter((r) => !r.deletedAt).toArray(),
-    db.invoicePayments.filter((r) => !r.deletedAt).toArray(),
-  ])
-  return { people, cards, expenses, incomes, transfers, invoicePayments }
+  const [people, cards, expenses, incomes, transfers, invoicePayments, savings, savingsMoves] =
+    await Promise.all([
+      db.people.filter((r) => !r.deletedAt).toArray(),
+      db.cards.filter((r) => !r.deletedAt).toArray(),
+      db.expenses.filter((r) => !r.deletedAt).toArray(),
+      db.incomes.filter((r) => !r.deletedAt).toArray(),
+      db.transfers.filter((r) => !r.deletedAt).toArray(),
+      db.invoicePayments.filter((r) => !r.deletedAt).toArray(),
+      db.savings.filter((r) => !r.deletedAt).toArray(),
+      db.savingsMoves.filter((r) => !r.deletedAt).toArray(),
+    ])
+  return { people, cards, expenses, incomes, transfers, invoicePayments, savings, savingsMoves }
 }
 
 /* ---------------- ajustes ---------------- */

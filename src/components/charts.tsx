@@ -102,7 +102,12 @@ export function CycleBars({
               )}
               style={{ height: h }}
             />
-            <span className={cx('text-[12px] leading-4', on ? 'text-label font-semibold' : 'text-label-2')}>
+            <span
+              className={cx(
+                'text-[12px] leading-4',
+                on ? 'text-label font-semibold' : 'text-label-2',
+              )}
+            >
               {name}
             </span>
           </button>
@@ -132,9 +137,22 @@ export function Sparkline({
   const area = `${line} L${width},${height} L0,${height} Z`
   const last = pts[pts.length - 1]!
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="overflow-visible">
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      aria-hidden
+      className="overflow-visible"
+    >
       <path d={area} fill={color} opacity={0.16} />
-      <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={line}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <circle cx={last[0]} cy={last[1]} r={2.6} fill={color} />
     </svg>
   )

@@ -292,5 +292,11 @@ dialog.sheet[open] {
 
 /* faixa rolável com as pontas sumindo, para mostrar que tem mais dos lados */
 .fade-x {
-  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
 }

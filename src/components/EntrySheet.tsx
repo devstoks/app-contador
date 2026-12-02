@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, Minus, Plus } from 'lucide-react'
+import { CalendarDays, Minus, Plus, X } from 'lucide-react'
 import { useStore, type EntryRequest } from '@/app/store'
 import {
   deleteExpense,
@@ -13,7 +13,15 @@ import {
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/domain/categories'
 import { invoiceMonthFor, normalizeSplits } from '@/domain/schedule'
 import { invoiceDates, personSummary } from '@/domain/ledger'
-import type { Expense, ID, Income, IncomeType, PaymentMethod, Transfer } from '@/domain/types'
+import type {
+  Deduction,
+  Expense,
+  ID,
+  Income,
+  IncomeType,
+  PaymentMethod,
+  Transfer,
+} from '@/domain/types'
 import { brl, splitCents, sumCents, type Cents } from '@/lib/money'
 import {
   currentMonth,
@@ -737,20 +745,45 @@ function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> })
   const [endMonth, setEndMonth] = useState<MonthKey | ''>(existing?.endMonth ?? '')
   const [note, setNote] = useState(existing?.note ?? '')
   const [error, setError] = useState('')
+  // salário: bruto e descontos do contracheque (o valor da entrada vira o líquido)
+  const [withDed, setWithDed] = useState(!!existing?.deductions?.length)
+  const [gross, setGross] = useState<Cents>(existing?.gross ?? existing?.amount ?? 0)
+  const [deductions, setDeductions] = useState<Deduction[]>(existing?.deductions ?? [])
+  const salary = category === 'Salário'
+  const useDed = salary && withDed
+  const dedTotal = sumCents(deductions.map((d) => d.amount))
+  const net = useDed ? gross - dedTotal : amount
+  const pickCategory = (c: string) => {
+    setCategory(c)
+    if (c === 'Salário' && !existing) {
+      setType('fixo')
+      setRecurring(true)
+    }
+  }
+  const addDeduction = (label: string) => setDeductions((d) => [...d, { label, amount: 0 }])
 
   const submit = async () => {
-    if (amount <= 0) return setError('Digite o valor recebido.')
+    if (useDed && gross <= 0) return setError('Digite o salário bruto.')
+    if (useDed && net <= 0) return setError(`Os descontos passam do bruto em ${brl(-net)}.`)
+    if (net <= 0) return setError('Digite o valor recebido.')
+    const ded = useDed
+      ? deductions
+          .filter((d) => d.amount > 0)
+          .map((d) => ({ label: d.label.trim() || 'Desconto', amount: d.amount }))
+      : []
     await saveIncome({
       id: existing?.id,
       description: description.trim() || category,
       category,
-      amount,
+      amount: net,
       date,
       type,
       recurring,
       endMonth: recurring && endMonth ? endMonth : null,
       note: note.trim(),
       transferId: existing?.transferId ?? null,
+      gross: ded.length ? gross : null,
+      deductions: ded,
     })
     closeEntry()
     toast(existing ? 'Entrada atualizada' : 'Entrada salva')
@@ -771,19 +804,34 @@ function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> })
     >
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
         <div className="min-w-0">
-          <MoneyInput
-            hero
-            value={amount}
-            onChange={setAmount}
-            autoFocus={!existing}
-            ariaLabel="Valor recebido"
-          />
+          {useDed ? (
+            <div className="text-center" aria-live="polite">
+              <p className="text-label-2 text-[13px]">Líquido que cai na conta</p>
+              <p
+                className={cx(
+                  'num text-[44px] leading-[52px] font-bold tracking-[-1px]',
+                  net < 0 && 'text-red',
+                )}
+              >
+                {net < 0 ? '−' : ''}
+                {brl(Math.abs(net))}
+              </p>
+            </div>
+          ) : (
+            <MoneyInput
+              hero
+              value={amount}
+              onChange={setAmount}
+              autoFocus={!existing}
+              ariaLabel="Valor recebido"
+            />
+          )}
           <DescriptionInput
             value={description}
             onChange={setDescription}
             placeholder="De onde veio"
           />
-          <CategoryStrip options={INCOME_CATEGORIES} value={category} onChange={setCategory} />
+          <CategoryStrip options={INCOME_CATEGORIES} value={category} onChange={pickCategory} />
           <Segmented<IncomeType>
             className="mt-5"
             label="Tipo de entrada"
@@ -794,6 +842,96 @@ function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> })
               { value: 'fixo', label: 'Fixa' },
             ]}
           />
+          {salary && (
+            <div className="mt-5">
+              <div className="bg-surface-2 rounded-2xl px-4">
+                <Switch
+                  checked={withDed}
+                  onChange={(v) => {
+                    setWithDed(v)
+                    if (v && !gross) setGross(amount)
+                    if (v && !deductions.length) setDeductions([{ label: 'INSS', amount: 0 }])
+                  }}
+                  label="Tem descontos no contracheque"
+                  hint="INSS, imposto de renda, vale-transporte…"
+                />
+              </div>
+              {withDed && (
+                <div className="bg-surface-2 [&>*]:border-surface-3 mt-3 overflow-hidden rounded-2xl [&>*:not(:last-child)]:border-b">
+                  <div className="flex items-center gap-3 px-4 py-2">
+                    <span className="flex-1 text-[15px] font-semibold">Salário bruto</span>
+                    <div className="w-40">
+                      <MoneyInput value={gross} onChange={setGross} ariaLabel="Salário bruto" />
+                    </div>
+                  </div>
+                  {deductions.map((d, i) => (
+                    <div key={i} className="flex items-center gap-2 px-4 py-2">
+                      <input
+                        aria-label="Nome do desconto"
+                        className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+                        value={d.label}
+                        placeholder="Desconto"
+                        onChange={(e) =>
+                          setDeductions((all) =>
+                            all.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)),
+                          )
+                        }
+                      />
+                      <span className="text-label-2" aria-hidden>
+                        −
+                      </span>
+                      <div className="w-32">
+                        <MoneyInput
+                          value={d.amount}
+                          onChange={(v) =>
+                            setDeductions((all) =>
+                              all.map((x, k) => (k === i ? { ...x, amount: v } : x)),
+                            )
+                          }
+                          ariaLabel={`Valor de ${d.label || 'desconto'}`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Tirar ${d.label || 'desconto'}`}
+                        className="text-label-2 hover:text-label grid size-8 place-items-center rounded-full"
+                        onClick={() => setDeductions((all) => all.filter((_, k) => k !== i))}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2 px-4 py-3">
+                    {[
+                      'INSS',
+                      'Imposto de renda',
+                      'Vale-transporte',
+                      'Plano de saúde',
+                      'Vale-refeição',
+                      'Outro',
+                    ]
+                      .filter((l) => l === 'Outro' || !deductions.some((d) => d.label === l))
+                      .map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          onClick={() => addDeduction(l === 'Outro' ? '' : l)}
+                          className="bg-surface-3 text-label-2 hover:text-label flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-semibold"
+                        >
+                          <Plus size={13} aria-hidden /> {l}
+                        </button>
+                      ))}
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <span className="text-label-2 text-[14px]">
+                      Descontos {deductions.length ? `(${deductions.length})` : ''}
+                    </span>
+                    <span className="num font-semibold">− {brl(dedTotal)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="min-w-0 lg:pt-2">
           <div className="lg:-mt-5">

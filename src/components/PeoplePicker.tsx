@@ -61,11 +61,16 @@ export function PeoplePicker({
         chip(
           ME,
           myName,
-          <span aria-hidden className="bg-surface-3 text-label grid size-8 place-items-center rounded-full text-[13px] font-bold">
+          <span
+            aria-hidden
+            className="bg-surface-3 text-label grid size-8 place-items-center rounded-full text-[13px] font-bold"
+          >
             {(myName[0] ?? 'E').toUpperCase()}
           </span>,
         )}
-      {data.people.map((p) => chip(p.id, p.name, <Avatar name={p.name} color={p.color} size={32} />))}
+      {data.people.map((p) =>
+        chip(p.id, p.name, <Avatar name={p.name} color={p.color} size={32} />),
+      )}
       {adding ? (
         <div className="flex w-full gap-2">
           <input
@@ -89,7 +94,12 @@ export function PeoplePicker({
               }
             }}
           />
-          <Button size="md" variant="primary" className="h-11 rounded-full" onClick={() => void add()}>
+          <Button
+            size="md"
+            variant="primary"
+            className="h-11 rounded-full"
+            onClick={() => void add()}
+          >
             Adicionar
           </Button>
         </div>

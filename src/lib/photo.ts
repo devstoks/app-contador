@@ -4,7 +4,9 @@ const SIZE = 256
 export const MAX_PHOTO_CHARS = 200_000
 
 export const isPhoto = (s: unknown): s is string =>
-  typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length <= MAX_PHOTO_CHARS
+  typeof s === 'string' &&
+  /^data:image\/(jpeg|png|webp);base64,/.test(s) &&
+  s.length <= MAX_PHOTO_CHARS
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

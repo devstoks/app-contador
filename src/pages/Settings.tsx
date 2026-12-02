@@ -66,7 +66,9 @@ export default function Settings() {
     }
   }
 
-  const backupDays = settings.lastBackupAt ? Math.floor((now - settings.lastBackupAt) / 86_400_000) : null
+  const backupDays = settings.lastBackupAt
+    ? Math.floor((now - settings.lastBackupAt) / 86_400_000)
+    : null
   const syncText =
     sync.status === 'syncing'
       ? 'sincronizando…'
@@ -94,7 +96,9 @@ export default function Settings() {
             }
           >
             <GroupRow trailing={syncText}>Última sincronização</GroupRow>
-            {sync.pending > 0 && <GroupRow trailing={sync.pending}>Mudanças esperando para subir</GroupRow>}
+            {sync.pending > 0 && (
+              <GroupRow trailing={sync.pending}>Mudanças esperando para subir</GroupRow>
+            )}
             <GroupRow onClick={() => void syncNow()}>
               <span className="text-lime">Sincronizar agora</span>
             </GroupRow>
@@ -160,7 +164,10 @@ export default function Settings() {
         />
       </Group>
 
-      <Group title="Ajuda" footer="Mostra os passos de novo. O que você criar durante o tutorial fica salvo normalmente.">
+      <Group
+        title="Ajuda"
+        footer="Mostra os passos de novo. O que você criar durante o tutorial fica salvo normalmente."
+      >
         <GroupRow onClick={tour.start} chevron>
           Ver o tutorial
         </GroupRow>

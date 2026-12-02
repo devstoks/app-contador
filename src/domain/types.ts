@@ -83,6 +83,33 @@ export interface Income extends BaseRecord {
   note: string
   /** Quando o ganho veio de um excedente de pagamento de alguém. */
   transferId: ID | null
+  /** Salário: valor bruto (o `amount` é o líquido que cai na conta). */
+  gross?: Cents | null
+  /** Salário: descontos que já vêm no contracheque (INSS, IR, VT, plano…). */
+  deductions?: Deduction[]
+}
+
+export interface Deduction {
+  label: string
+  amount: Cents
+}
+
+/** Cofrinho: dinheiro guardado (caixa, reserva, viagem…). */
+export interface SavingsBox extends BaseRecord {
+  name: string
+  color: string
+  /** Meta (opcional). */
+  goal: Cents | null
+  note: string
+  archived: boolean
+}
+
+/** Dinheiro que entrou (+) ou saiu (−) de um cofrinho. */
+export interface SavingsMove extends BaseRecord {
+  boxId: ID
+  amount: Cents
+  date: DateKey
+  note: string
 }
 
 /** Dinheiro que passou entre mim e uma pessoa (Pix, dinheiro…). */
@@ -128,6 +155,8 @@ export interface AppData {
   incomes: Income[]
   transfers: Transfer[]
   invoicePayments: InvoicePayment[]
+  savings: SavingsBox[]
+  savingsMoves: SavingsMove[]
 }
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = {

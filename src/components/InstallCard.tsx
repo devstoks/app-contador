@@ -17,7 +17,13 @@ const dismissedRecently = () => {
  * Convite para instalar o app (o "Instalar" do Chrome/Google no Android e no Mac).
  * Só aparece no navegador, nunca dentro do app instalado. No iPhone explica o caminho.
  */
-export function InstallCard({ tone = 'paper', className }: { tone?: 'paper' | 'dark'; className?: string }) {
+export function InstallCard({
+  tone = 'paper',
+  className,
+}: {
+  tone?: 'paper' | 'dark'
+  className?: string
+}) {
   const { canInstall, install } = useInstallPrompt()
   const [hidden, setHidden] = useState(() => dismissedRecently())
   const ios = platform() === 'ios'
@@ -58,7 +64,10 @@ export function InstallCard({ tone = 'paper', className }: { tone?: 'paper' | 'd
         type="button"
         onClick={dismiss}
         aria-label="Agora não"
-        className={cx('grid size-8 shrink-0 place-items-center rounded-full', paper ? 'text-ink-2' : 'text-label-2')}
+        className={cx(
+          'grid size-8 shrink-0 place-items-center rounded-full',
+          paper ? 'text-ink-2' : 'text-label-2',
+        )}
       >
         <X size={16} />
       </button>

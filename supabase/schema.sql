@@ -7,9 +7,7 @@
 create table if not exists public.records (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (char_length(id) between 1 and 64),
-  kind text not null check (
-    kind in ('people', 'cards', 'expenses', 'incomes', 'transfers', 'invoicePayments', 'settings')
-  ),
+  kind text not null,
   data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) <= 300000),
   -- quando foi editado no aparelho (ms). A versão maior vence.
   updated_at bigint not null,
@@ -18,6 +16,12 @@ create table if not exists public.records (
   -- quando o servidor recebeu: os aparelhos baixam só o que é mais novo que isso
   server_updated_at timestamptz not null default clock_timestamp(),
   primary key (user_id, id)
+);
+
+-- tipos de registro que o app conhece (cofrinhos entraram depois: recria a regra)
+alter table public.records drop constraint if exists records_kind_check;
+alter table public.records add constraint records_kind_check check (
+  kind in ('people', 'cards', 'expenses', 'incomes', 'transfers', 'invoicePayments', 'savings', 'savingsMoves', 'settings')
 );
 
 create index if not exists records_user_server_updated_idx

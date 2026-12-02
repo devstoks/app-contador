@@ -10,7 +10,11 @@ export function appUrl(): string {
 export function isLocalAddress(url = appUrl()): boolean {
   try {
     const h = new URL(url).hostname
-    return h === 'localhost' || h === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)
+    return (
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)
+    )
   } catch {
     return false
   }
@@ -30,7 +34,9 @@ export const INVITE_TEXT =
  * Abre o compartilhar do celular (WhatsApp, Telegram…). Sem ele, abre o WhatsApp;
  * no computador sem WhatsApp, copia o convite.
  */
-export async function shareInvite(fromName: string): Promise<'shared' | 'whatsapp' | 'copied' | 'cancelled'> {
+export async function shareInvite(
+  fromName: string,
+): Promise<'shared' | 'whatsapp' | 'copied' | 'cancelled'> {
   const url = inviteLink(fromName)
   const text = INVITE_TEXT
   if (navigator.share) {

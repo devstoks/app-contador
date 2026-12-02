@@ -18,6 +18,7 @@ const People = lazy(() => import('@/pages/People'))
 const PersonDetail = lazy(() => import('@/pages/People').then((m) => ({ default: m.PersonDetail })))
 const Spending = lazy(() => import('@/pages/Spending'))
 const Me = lazy(() => import('@/pages/Me'))
+const Wallet = lazy(() => import('@/pages/Wallet'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Profile = lazy(() => import('@/pages/Profile'))
 
@@ -94,6 +95,7 @@ function AccountApp() {
                   <Route path="/pessoas/:id" element={<PersonDetail />} />
                   <Route path="/gastos" element={<Spending />} />
                   <Route path="/eu" element={<Me />} />
+                  <Route path="/carteira" element={<Wallet />} />
                   <Route path="/perfil" element={<Profile />} />
                   <Route path="/ajustes" element={<Settings />} />
                   {/* endereços da versão anterior */}

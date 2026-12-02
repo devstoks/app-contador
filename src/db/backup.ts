@@ -63,6 +63,8 @@ export const recordSchemas = {
     endMonth: month.nullable().default(null),
     note: z.string().default(''),
     transferId: z.string().nullable().default(null),
+    gross: cents.nullable().optional(),
+    deductions: z.array(z.object({ label: z.string(), amount: cents })).optional(),
   }),
   transfers: z.object({
     ...base,
@@ -73,6 +75,21 @@ export const recordSchemas = {
     note: z.string().default(''),
   }),
   invoicePayments: z.object({ ...base, cardId: z.string(), month, amount: cents, date }),
+  savings: z.object({
+    ...base,
+    name: z.string(),
+    color: z.string(),
+    goal: cents.nullable().default(null),
+    note: z.string().default(''),
+    archived: z.boolean().default(false),
+  }),
+  savingsMoves: z.object({
+    ...base,
+    boxId: z.string(),
+    amount: cents,
+    date,
+    note: z.string().default(''),
+  }),
 } satisfies Record<DataTable, z.ZodTypeAny>
 
 const backupSchema = z.object({

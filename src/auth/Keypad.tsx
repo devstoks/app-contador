@@ -3,7 +3,15 @@ import { Delete, Fingerprint } from 'lucide-react'
 import { cx } from '@/components/ui'
 
 /** Bolinhas do PIN. */
-export function PinDots({ length, filled, error }: { length: number; filled: number; error?: boolean }) {
+export function PinDots({
+  length,
+  filled,
+  error,
+}: {
+  length: number
+  filled: number
+  error?: boolean
+}) {
   return (
     <div
       className={cx('flex justify-center gap-4', error && 'shake')}
@@ -15,7 +23,11 @@ export function PinDots({ length, filled, error }: { length: number; filled: num
           key={i}
           className={cx(
             'size-[14px] rounded-full transition',
-            i < filled ? (error ? 'bg-red' : 'bg-lime') : 'shadow-[inset_0_0_0_1.5px_var(--label-3)]',
+            i < filled
+              ? error
+                ? 'bg-red'
+                : 'bg-lime'
+              : 'shadow-[inset_0_0_0_1.5px_var(--label-3)]',
           )}
         />
       ))}

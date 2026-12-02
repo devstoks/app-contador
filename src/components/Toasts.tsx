@@ -28,7 +28,11 @@ export function Toasts() {
       {needRefresh && (
         <div className={box} style={{ animation: 'toast-in .2s ease-out' }}>
           <span className="text-[15px]">Tem uma versão nova do Contador.</span>
-          <button type="button" className="text-lime shrink-0 text-[15px] font-semibold" onClick={() => void updateServiceWorker(true)}>
+          <button
+            type="button"
+            className="text-lime shrink-0 text-[15px] font-semibold"
+            onClick={() => void updateServiceWorker(true)}
+          >
             Atualizar
           </button>
         </div>

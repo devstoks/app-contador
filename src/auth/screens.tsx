@@ -11,8 +11,10 @@ export function weakPassword(p: string, email = ''): string | null {
   if (p.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.'
   if (!/[a-zA-Z]/.test(p) || !/\d/.test(p)) return 'Use letras e números na senha.'
   const user = email.split('@')[0]?.toLowerCase()
-  if (user && user.length >= 4 && p.toLowerCase().includes(user)) return 'A senha não pode conter o seu e-mail.'
-  if (/^(.)\1+$/.test(p) || /^(12345678|password|senha123|abc12345)/i.test(p)) return 'Essa senha é fácil de adivinhar.'
+  if (user && user.length >= 4 && p.toLowerCase().includes(user))
+    return 'A senha não pode conter o seu e-mail.'
+  if (/^(.)\1+$/.test(p) || /^(12345678|password|senha123|abc12345)/i.test(p))
+    return 'Essa senha é fácil de adivinhar.'
   return null
 }
 
@@ -33,7 +35,9 @@ export function AuthFrame({
       <BrandPanel />
       <main className="pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 lg:justify-center lg:py-12">
         <div className="flex h-12 items-center">{top}</div>
-        <div className={cx('flex flex-1 flex-col lg:min-h-[560px] lg:flex-none', className)}>{children}</div>
+        <div className={cx('flex flex-1 flex-col lg:min-h-[560px] lg:flex-none', className)}>
+          {children}
+        </div>
       </main>
     </div>
   )
@@ -57,7 +61,9 @@ function CardsIllustration({ className }: { className?: string }) {
         </div>
       </div>
       <div className="bg-surface-2 absolute bottom-0 left-2 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 shadow-lg">
-        <span className="grid size-7 place-items-center rounded-full bg-[#E07AA3] text-[13px] font-bold text-black">M</span>
+        <span className="grid size-7 place-items-center rounded-full bg-[#E07AA3] text-[13px] font-bold text-black">
+          M
+        </span>
         <span className="text-lime num text-[15px] font-semibold">+ R$ 115</span>
       </div>
     </div>
@@ -74,7 +80,9 @@ function BrandPanel() {
       </div>
       <div className="mx-auto w-full max-w-[520px]">
         <CardsIllustration className="max-w-[360px] scale-110" />
-        <h2 className="mt-16 text-[44px] leading-[50px] font-bold tracking-[-1px]">Quem deve o quê, sem confusão.</h2>
+        <h2 className="mt-16 text-[44px] leading-[50px] font-bold tracking-[-1px]">
+          Quem deve o quê, sem confusão.
+        </h2>
         <ul className="text-label-2 mt-6 space-y-3 text-[17px]">
           {[
             'Quanto pagar e até quando, fatura por fatura',
@@ -103,7 +111,13 @@ function BackButton({ onClick, label = 'Voltar' }: { onClick: () => void; label?
       className="bg-surface text-label grid size-10 place-items-center rounded-full active:bg-surface-2"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="m15 18-6-6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="m15 18-6-6 6-6"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     </button>
   )
@@ -178,7 +192,13 @@ function Notice({ children }: { children: ReactNode }) {
 
 /* ---------------- boas-vindas ---------------- */
 
-export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; onSignin: () => void }) {
+export function WelcomeScreen({
+  onSignup,
+  onSignin,
+}: {
+  onSignup: () => void
+  onSignin: () => void
+}) {
   return (
     <AuthFrame>
       <CardsIllustration className="mt-4 lg:hidden" />
@@ -188,7 +208,12 @@ export function WelcomeScreen({ onSignup, onSignin }: { onSignup: () => void; on
           {invitedBy} te convidou para o Contador
         </p>
       )}
-      <h1 className={cx('text-[34px] leading-[40px] font-bold tracking-[-0.6px]', invitedBy ? 'mt-4' : 'mt-10 lg:mt-0')}>
+      <h1
+        className={cx(
+          'text-[34px] leading-[40px] font-bold tracking-[-0.6px]',
+          invitedBy ? 'mt-4' : 'mt-10 lg:mt-0',
+        )}
+      >
         <span className="lg:hidden">Quem deve o quê, sem confusão.</span>
         <span className="hidden lg:inline">Bem-vindo ao Contador</span>
       </h1>
@@ -254,7 +279,10 @@ export function SigninScreen({
     const err = await onForgot(email.trim())
     setBusy(false)
     if (err) setError(err)
-    else setInfo(`Mandamos um link para ${email.trim()}. Abra neste aparelho para criar uma senha nova.`)
+    else
+      setInfo(
+        `Mandamos um link para ${email.trim()}. Abra neste aparelho para criar uma senha nova.`,
+      )
   }
 
   return (
@@ -263,7 +291,9 @@ export function SigninScreen({
         {remembered ? (
           <div className="mt-6 flex flex-col items-center text-center">
             <Avatar name={rememberedName!} color="#B8F36A" size={64} photo={rememberedPhoto} />
-            <h1 className="mt-4 text-[28px] leading-[34px] font-bold">Olá de novo, {rememberedName!.split(' ')[0]}</h1>
+            <h1 className="mt-4 text-[28px] leading-[34px] font-bold">
+              Olá de novo, {rememberedName!.split(' ')[0]}
+            </h1>
             <p className="text-label-2 mt-1 text-[15px]">Digite sua senha para entrar.</p>
           </div>
         ) : (
@@ -281,14 +311,22 @@ export function SigninScreen({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu@email.com"
             />
-            <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
+            <PasswordField
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+            />
           </Fields>
         </div>
         <Notice>{info}</Notice>
         <div className="mt-4">
           <ErrorNote>{error}</ErrorNote>
         </div>
-        <button type="button" onClick={() => void forgot()} className="text-lime mt-2 self-start py-2 text-[15px]">
+        <button
+          type="button"
+          onClick={() => void forgot()}
+          className="text-lime mt-2 self-start py-2 text-[15px]"
+        >
           Esqueci a senha
         </button>
         <div className="mt-auto space-y-3 pt-8 pb-4">
@@ -296,7 +334,11 @@ export function SigninScreen({
             {busy ? 'Entrando…' : 'Entrar'}
           </Button>
           {remembered && onOtherAccount ? (
-            <button type="button" onClick={onOtherAccount} className="text-label-2 w-full py-2 text-[15px]">
+            <button
+              type="button"
+              onClick={onOtherAccount}
+              className="text-label-2 w-full py-2 text-[15px]"
+            >
               Entrar com outra conta
             </button>
           ) : (
@@ -413,8 +455,8 @@ export function CheckEmailScreen({
       </span>
       <h1 className="mt-6 text-[28px] leading-[34px] font-bold">Confirme seu e-mail</h1>
       <p className="text-label-2 mt-2 max-w-[32ch] text-[17px] leading-6">
-        Mandamos um link para <b className="text-label font-semibold">{email}</b>. Toque nele e depois
-        entre aqui com sua senha.
+        Mandamos um link para <b className="text-label font-semibold">{email}</b>. Toque nele e
+        depois entre aqui com sua senha.
       </p>
       {msg && <p className="text-label-2 mt-4 text-[15px]">{msg}</p>}
       <div className="mt-10 w-full space-y-3">
@@ -438,7 +480,11 @@ export function CheckEmailScreen({
 
 /* ---------------- senha nova ---------------- */
 
-export function NewPasswordScreen({ onSubmit }: { onSubmit: (password: string) => Promise<string | null> }) {
+export function NewPasswordScreen({
+  onSubmit,
+}: {
+  onSubmit: (password: string) => Promise<string | null>
+}) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -526,7 +572,10 @@ export function SetPinScreen({
   }, [shake])
 
   return (
-    <AuthFrame top={onCancel && <BackButton onClick={onCancel} label="Cancelar" />} className="items-center">
+    <AuthFrame
+      top={onCancel && <BackButton onClick={onCancel} label="Cancelar" />}
+      className="items-center"
+    >
       <h1 className="mt-6 text-center text-[24px] leading-[30px] font-bold">
         {first === null ? title : 'Digite de novo'}
       </h1>
@@ -542,7 +591,14 @@ export function SetPinScreen({
         {error}
       </p>
       <div className="mt-auto pt-6 pb-6">
-        <Keypad value={value} length={PIN_LENGTH} onChange={(v) => { setError(''); setValue(v) }} />
+        <Keypad
+          value={value}
+          length={PIN_LENGTH}
+          onChange={(v) => {
+            setError('')
+            setValue(v)
+          }}
+        />
       </div>
     </AuthFrame>
   )
@@ -561,7 +617,17 @@ export function BiometricOfferScreen({
   return (
     <AuthFrame className="items-center justify-center text-center">
       <span className="bg-lime-soft text-lime grid size-24 place-items-center rounded-full">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg
+          width="48"
+          height="48"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
           <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
           <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
           <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />

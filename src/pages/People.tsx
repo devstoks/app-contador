@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Ellipsis, MessageCircle, Plus } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Ellipsis,
+  MessageCircle,
+  Plus,
+} from 'lucide-react'
 import { useStore } from '@/app/store'
 import { deletePerson, savePerson } from '@/db/repo'
 import { PERSON_COLORS } from '@/domain/categories'
@@ -53,14 +61,18 @@ export default function People() {
         <div className="bg-lime text-on-lime flex min-h-[92px] flex-col justify-between rounded-[22px] p-4">
           <ArrowDownLeft size={20} strokeWidth={2.4} aria-hidden />
           <span>
-            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">{brl(owedToMe)}</span>
+            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">
+              {brl(owedToMe)}
+            </span>
             <span className="block text-[13px] font-medium opacity-75">te devem</span>
           </span>
         </div>
         <div className="bg-lavender text-ink flex min-h-[92px] flex-col justify-between rounded-[22px] p-4">
           <ArrowUpRight size={20} strokeWidth={2.4} aria-hidden />
           <span>
-            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">{brl(iOwe)}</span>
+            <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">
+              {brl(iOwe)}
+            </span>
             <span className="block text-[13px] font-medium opacity-75">você deve</span>
           </span>
         </div>
@@ -157,12 +169,19 @@ export function PersonDetail() {
   const first = person.name.split(' ')[0]
   const s = v.summary
   const focusLines = v.months.find((m) => m.month === agenda.focus)
-  const previous = v.months.filter((m) => m.month < agenda.focus).reverse().slice(0, 6)
+  const previous = v.months
+    .filter((m) => m.month < agenda.focus)
+    .reverse()
+    .slice(0, 6)
   const recItem = agenda.receive.find((r) => r.person.id === person.id)
   const payItem = agenda.pay.find((p) => p.person?.id === person.id)
   const due = recItem?.date ?? payItem?.date ?? null
   const charge = () =>
-    window.open(whatsappLink(person.phone, chargeMessage(s, agenda.focus, settings)), '_blank', 'noopener')
+    window.open(
+      whatsappLink(person.phone, chargeMessage(s, agenda.focus, settings)),
+      '_blank',
+      'noopener',
+    )
 
   const usesLine = [
     v.myCardsUsed.length && `Usa seu ${v.myCardsUsed.map((c) => c.name).join(' e o ')}.`,
@@ -184,7 +203,9 @@ export function PersonDetail() {
       <div className="mt-3 flex items-center gap-3.5">
         <Avatar name={person.name} color={person.color} size={56} />
         <div className="min-w-0">
-          <h1 className="truncate text-[28px] leading-[34px] font-bold tracking-[-0.5px]">{person.name}</h1>
+          <h1 className="truncate text-[28px] leading-[34px] font-bold tracking-[-0.5px]">
+            {person.name}
+          </h1>
           {usesLine && <p className="text-label-2 text-[13px] leading-[18px]">{usesLine}</p>}
         </div>
       </div>
@@ -195,7 +216,9 @@ export function PersonDetail() {
             <ArrowDownLeft size={16} strokeWidth={2.4} aria-hidden /> {first} te deve
           </span>
           <span>
-            <span className="num block text-[24px] leading-7 font-bold tracking-[-0.5px]">{brl(v.owesMe)}</span>
+            <span className="num block text-[24px] leading-7 font-bold tracking-[-0.5px]">
+              {brl(v.owesMe)}
+            </span>
             {v.myCardsUsed.length > 0 && (
               <span className="block text-[12px] opacity-70">
                 gastos no seu {v.myCardsUsed.map((c) => c.name).join(' e ')}
@@ -209,7 +232,9 @@ export function PersonDetail() {
               <ArrowUpRight size={16} strokeWidth={2.4} aria-hidden /> Você deve
             </span>
             <span>
-              <span className="num block text-[24px] leading-7 font-bold tracking-[-0.5px]">{brl(v.iOwe)}</span>
+              <span className="num block text-[24px] leading-7 font-bold tracking-[-0.5px]">
+                {brl(v.iOwe)}
+              </span>
               {v.theirCards.length > 0 && (
                 <span className="block text-[12px] opacity-70">
                   gastos no {v.theirCards.map((c) => c.name).join(' e ')}
@@ -223,9 +248,15 @@ export function PersonDetail() {
       {v.owesMe > 0 && v.iOwe > 0 && (
         <div className="bg-surface mt-2.5 flex h-[52px] items-center justify-between rounded-2xl px-4">
           <span className="text-label-2 text-[15px]">
-            {v.net > 0 ? `Acertando tudo, ${first} te passa` : v.net < 0 ? 'Acertando tudo, você passa' : 'Acertando tudo'}
+            {v.net > 0
+              ? `Acertando tudo, ${first} te passa`
+              : v.net < 0
+                ? 'Acertando tudo, você passa'
+                : 'Acertando tudo'}
           </span>
-          <span className="num text-[17px] font-bold">{v.net === 0 ? 'zera' : brl(Math.abs(v.net))}</span>
+          <span className="num text-[17px] font-bold">
+            {v.net === 0 ? 'zera' : brl(Math.abs(v.net))}
+          </span>
         </div>
       )}
 
@@ -233,12 +264,18 @@ export function PersonDetail() {
         {v.net < 0 ? (
           <Button
             variant="primary"
-            onClick={() => openEntry({ kind: 'transfer', personId: person.id, direction: 'out', amount: -v.net })}
+            onClick={() =>
+              openEntry({ kind: 'transfer', personId: person.id, direction: 'out', amount: -v.net })
+            }
           >
             Paguei {brl(-v.net)}
           </Button>
         ) : (
-          <Button variant="primary" onClick={charge} disabled={v.net === 0 && s.monthLines.length === 0}>
+          <Button
+            variant="primary"
+            onClick={charge}
+            disabled={v.net === 0 && s.monthLines.length === 0}
+          >
             <MessageCircle size={18} aria-hidden /> Cobrar no WhatsApp
           </Button>
         )}
@@ -247,7 +284,12 @@ export function PersonDetail() {
           onClick={() =>
             v.net < 0
               ? charge()
-              : openEntry({ kind: 'transfer', personId: person.id, direction: 'in', amount: Math.max(0, v.net) })
+              : openEntry({
+                  kind: 'transfer',
+                  personId: person.id,
+                  direction: 'in',
+                  amount: Math.max(0, v.net),
+                })
           }
         >
           {v.net < 0 ? 'Resumo' : 'Recebi'}
@@ -260,19 +302,30 @@ export function PersonDetail() {
     <Page header={header}>
       {s.overdue > 0 && (
         <div className="mb-3 rounded-2xl bg-[#FDE7E7] px-4 py-3">
-          <p className="text-red-ink text-[15px] font-semibold">{brl(s.overdue)} de ciclos anteriores</p>
-          <p className="text-[13px] text-[#8A1F1F]">Ainda em aberto, já está somado no que {first} te deve.</p>
+          <p className="text-red-ink text-[15px] font-semibold">
+            {brl(s.overdue)} de ciclos anteriores
+          </p>
+          <p className="text-[13px] text-[#8A1F1F]">
+            Ainda em aberto, já está somado no que {first} te deve.
+          </p>
         </div>
       )}
 
-      <PaperTitle action={due && <span className="text-ink-2 text-[13px]">vence {dateShort(due)}</span>}>
+      <PaperTitle
+        action={due && <span className="text-ink-2 text-[13px]">vence {dateShort(due)}</span>}
+      >
         Ciclo de {monthName(agenda.focus)}
       </PaperTitle>
       {!focusLines?.lines.length && (
         <p className="text-ink-2 py-3 text-[15px]">Nenhum gasto com {first} neste ciclo.</p>
       )}
       {focusLines?.lines.map((l, i) => (
-        <LineRow key={`${l.occurrence.expense.id}-${l.occurrence.index}`} line={l} personId={person.id} last={i === focusLines.lines.length - 1} />
+        <LineRow
+          key={`${l.occurrence.expense.id}-${l.occurrence.index}`}
+          line={l}
+          personId={person.id}
+          last={i === focusLines.lines.length - 1}
+        />
       ))}
 
       {s.transfers.length > 0 && (
@@ -353,7 +406,10 @@ function LineRow({ line, last }: { line: PersonLine; personId?: ID; last: boolea
     <Row
       onClick={() => openEntry({ kind: 'expense', id: e.id })}
       leading={
-        <RowIcon bg={line.value < 0 ? 'var(--lavender-fill)' : undefined} color={line.value < 0 ? 'var(--lavender-ink)' : undefined}>
+        <RowIcon
+          bg={line.value < 0 ? 'var(--lavender-fill)' : undefined}
+          color={line.value < 0 ? 'var(--lavender-ink)' : undefined}
+        >
           <CategoryIcon category={e.category} size={20} />
         </RowIcon>
       }
@@ -379,14 +435,30 @@ function TransferRow({ t, first, last }: { t: Transfer; first: string; last: boo
     <Row
       onClick={() => openEntry({ kind: 'transfer', id: t.id })}
       leading={
-        <RowIcon bg={received ? 'var(--green-fill)' : 'var(--lavender-fill)'} color={received ? 'var(--green-ink)' : 'var(--lavender-ink)'}>
-          {received ? <Check size={20} strokeWidth={2.4} /> : <ArrowUpRight size={20} strokeWidth={2.2} />}
+        <RowIcon
+          bg={received ? 'var(--green-fill)' : 'var(--lavender-fill)'}
+          color={received ? 'var(--green-ink)' : 'var(--lavender-ink)'}
+        >
+          {received ? (
+            <Check size={20} strokeWidth={2.4} />
+          ) : (
+            <ArrowUpRight size={20} strokeWidth={2.2} />
+          )}
         </RowIcon>
       }
       title={received ? `${first} te pagou` : `Você pagou ${first}`}
       subtitle={[dateShort(t.date), t.note].filter(Boolean).join(', ')}
-      trailing={<span className={received ? 'text-green-ink' : ''}>{received ? '− ' : ''}{brl(t.amount)}</span>}
-      trailingSub={<span className="text-ink-2">{received ? 'abateu da dívida' : 'abateu do que você deve'}</span>}
+      trailing={
+        <span className={received ? 'text-green-ink' : ''}>
+          {received ? '− ' : ''}
+          {brl(t.amount)}
+        </span>
+      }
+      trailingSub={
+        <span className="text-ink-2">
+          {received ? 'abateu da dívida' : 'abateu do que você deve'}
+        </span>
+      }
       last={last}
     />
   )
@@ -412,17 +484,29 @@ function PreviousMonth({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className={cx('flex w-full items-center gap-3 py-3 text-left', !(last || open) && 'border-paper-sep border-b')}
+        className={cx(
+          'flex w-full items-center gap-3 py-3 text-left',
+          !(last || open) && 'border-paper-sep border-b',
+        )}
       >
         <span className="flex-1 text-[16px] font-semibold">Ciclo de {monthName(m.month)}</span>
         <span className="num text-[15px] font-semibold">{brl(Math.abs(net))}</span>
         <span className="text-ink-2 text-[13px]">{net >= 0 ? 'te devia' : 'você devia'}</span>
-        <ChevronDown size={18} className={cx('text-ink-3 transition', open && 'rotate-180')} aria-hidden />
+        <ChevronDown
+          size={18}
+          className={cx('text-ink-3 transition', open && 'rotate-180')}
+          aria-hidden
+        />
       </button>
       {open && (
         <div className={cx('pl-2', !last && 'border-paper-sep border-b')}>
           {m.lines.map((l, i) => (
-            <LineRow key={`${l.occurrence.expense.id}-${l.occurrence.index}`} line={l} personId={personId} last={i === m.lines.length - 1} />
+            <LineRow
+              key={`${l.occurrence.expense.id}-${l.occurrence.index}`}
+              line={l}
+              personId={personId}
+              last={i === m.lines.length - 1}
+            />
           ))}
         </div>
       )}
@@ -434,7 +518,13 @@ function PreviousMonth({
 /* Cadastro de pessoa                                                  */
 /* ================================================================== */
 
-export function PersonSheet({ person, onClose }: { person: Person | 'new' | null; onClose: () => void }) {
+export function PersonSheet({
+  person,
+  onClose,
+}: {
+  person: Person | 'new' | null
+  onClose: () => void
+}) {
   const editing = person && person !== 'new' ? person : undefined
   return (
     <Sheet open={!!person} onClose={onClose} title={editing ? 'Editar pessoa' : 'Nova pessoa'}>
@@ -448,7 +538,9 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
   const navigate = useNavigate()
   const [name, setName] = useState(person?.name ?? '')
   const [phone, setPhone] = useState(person?.phone ?? '')
-  const [color, setColor] = useState(person?.color ?? PERSON_COLORS[data.people.length % PERSON_COLORS.length]!)
+  const [color, setColor] = useState(
+    person?.color ?? PERSON_COLORS[data.people.length % PERSON_COLORS.length]!,
+  )
   const [error, setError] = useState('')
 
   return (
@@ -457,7 +549,13 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
       onSubmit={async (e) => {
         e.preventDefault()
         if (!name.trim()) return setError('Digite o nome.')
-        const saved = await savePerson({ id: person?.id, name, phone, color, note: person?.note ?? '' })
+        const saved = await savePerson({
+          id: person?.id,
+          name,
+          phone,
+          color,
+          note: person?.note ?? '',
+        })
         onClose()
         toast(person ? 'Pessoa atualizada' : `${saved.name} adicionada`)
       }}
@@ -470,7 +568,14 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
       </div>
       <div>
         <Label htmlFor="p-name">Nome</Label>
-        <input id="p-name" className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus={!person} placeholder="Ex.: Mãe, João" />
+        <input
+          id="p-name"
+          className="field"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus={!person}
+          placeholder="Ex.: Mãe, João"
+        />
       </div>
       <div>
         <Label htmlFor="p-phone" hint="para cobrar no WhatsApp">
@@ -496,7 +601,10 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
               aria-label={`Cor ${c}`}
               aria-pressed={color === c}
               onClick={() => setColor(c)}
-              className={cx('size-9 rounded-full', color === c && 'ring-label ring-2 ring-offset-2 ring-offset-[var(--surface)]')}
+              className={cx(
+                'size-9 rounded-full',
+                color === c && 'ring-label ring-2 ring-offset-2 ring-offset-[var(--surface)]',
+              )}
               style={{ background: c }}
             />
           ))}
@@ -512,7 +620,10 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
             variant="danger"
             onClick={async () => {
               const r = await deletePerson(person.id)
-              if (!r.ok) return setError(`${person.name} aparece em ${r.usage} lançamento(s). Apague esses lançamentos antes.`)
+              if (!r.ok)
+                return setError(
+                  `${person.name} aparece em ${r.usage} lançamento(s). Apague esses lançamentos antes.`,
+                )
               onClose()
               navigate('/pessoas')
               toast('Pessoa apagada')

@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { useStore } from '@/app/store'
 import type { PayItem, ReceiveItem } from '@/domain/agenda'
 import { invoiceStatusText } from '@/domain/agenda'
+import { monthSummary } from '@/domain/ledger'
 import { brl } from '@/lib/money'
 import {
   dateLong,
@@ -63,6 +64,9 @@ function HomeMobile() {
     return dx < dy ? -1 : dx > dy ? 1 : x.t === 'pay' ? -1 : 1
   })
 
+  // mesma conta da Minha parte: só a sua parte dos gastos do ciclo
+  const myCost = monthSummary(data, a.focus).myCost
+
   const header = (
     <>
       <TopBar />
@@ -112,11 +116,9 @@ function HomeMobile() {
           <ArrowUpRight size={20} strokeWidth={2.4} aria-hidden />
           <span>
             <span className="num block text-[20px] leading-6 font-bold tracking-[-0.4px]">
-              {brl(Math.abs(a.fromPocket))}
+              {brl(myCost)}
             </span>
-            <span className="block text-[13px] font-medium opacity-75">
-              {a.fromPocket >= 0 ? 'sai do seu bolso' : 'sobra para você'}
-            </span>
+            <span className="block text-[13px] font-medium opacity-75">sai do seu bolso</span>
           </span>
         </Link>
       </div>
