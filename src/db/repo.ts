@@ -1,6 +1,6 @@
 import { db, DATA_TABLES, SETTINGS_ID, notifyLocalWrite, type DataTable, type MetaRow } from './db'
 import { uid } from '@/lib/id'
-import { todayKey, type MonthKey } from '@/lib/dates'
+import { todayKey, type DateKey, type MonthKey } from '@/lib/dates'
 import type { Cents } from '@/lib/money'
 import { normalizeSplits } from '@/domain/schedule'
 import {
@@ -185,6 +185,50 @@ export async function saveTransfer(
       })
     }
     return row
+  })
+}
+
+/**
+ * O que a pessoa mandou a mais vira lucro: tira o valor dos últimos pagamentos dela
+ * (do mais novo para o mais antigo) e lança como entrada "Excedente".
+ */
+export async function creditToProfit(personId: ID, amount: Cents, date: DateKey): Promise<void> {
+  if (amount <= 0) return
+  await db.transaction('rw', db.transfers, db.incomes, db.people, db.outbox, async () => {
+    const ins = (
+      await db.transfers
+        .filter((t) => !t.deletedAt && t.personId === personId && t.direction === 'in')
+        .toArray()
+    ).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt))
+    let left = amount
+    const changed: Transfer[] = []
+    let linkTo: ID | null = null
+    for (const t of ins) {
+      if (left <= 0) break
+      const take = Math.min(left, t.amount)
+      left -= take
+      if (!linkTo) linkTo = t.id
+      changed.push(
+        touch(t, take === t.amount ? { deletedAt: Date.now() } : { amount: t.amount - take }),
+      )
+    }
+    const moved = amount - left
+    if (moved <= 0) return
+    // pagamento que zerou some, então a entrada não fica presa a ele
+    const keep = changed.find((t) => t.id === linkTo && !t.deletedAt)
+    await commit('transfers', changed)
+    const person = await db.people.get(personId)
+    await saveIncome({
+      description: `Excedente de ${person?.name ?? 'pagamento'}`,
+      category: 'Excedente',
+      amount: moved,
+      date,
+      type: 'variavel',
+      recurring: false,
+      endMonth: null,
+      note: '',
+      transferId: keep ? keep.id : null,
+    })
   })
 }
 

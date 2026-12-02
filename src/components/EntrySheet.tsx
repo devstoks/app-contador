@@ -861,7 +861,8 @@ function TransferForm({ req }: { req: Extract<EntryRequest, { kind: 'transfer' }
   const [amount, setAmount] = useState<Cents>(existing?.amount ?? req.amount ?? 0)
   const [date, setDate] = useState<DateKey>(existing?.date ?? todayKey())
   const [note, setNote] = useState(existing?.note ?? '')
-  const [excessIsProfit, setExcessIsProfit] = useState(false)
+  // quem manda a mais: por padrão a sobra é lucro seu (dá para deixar de crédito para a pessoa)
+  const [excessIsProfit, setExcessIsProfit] = useState(true)
   const [error, setError] = useState('')
 
   const summary = personId ? personSummary(data, personId, agenda.focus, index) : null
@@ -952,17 +953,38 @@ function TransferForm({ req }: { req: Extract<EntryRequest, { kind: 'transfer' }
           />
 
           {excess > 0 && personId && (
-            <div className="bg-surface-2 mt-4 rounded-2xl px-4 py-1">
-              <Switch
-                checked={excessIsProfit}
-                onChange={setExcessIsProfit}
-                label={`Os ${brl(excess)} a mais são lucro meu`}
-                hint={
-                  excessIsProfit
-                    ? 'Vai para Entradas como “Excedente”.'
-                    : `Fica de crédito para ${person?.name} nos próximos ciclos.`
-                }
-              />
+            <div className="mt-4">
+              <p className="text-label-2 mb-2 text-[13px]">
+                {person?.name} mandou {brl(excess)} a mais. O que é essa sobra?
+              </p>
+              <div
+                className="bg-surface-2 grid grid-cols-2 gap-1 rounded-2xl p-1"
+                role="radiogroup"
+              >
+                {[
+                  { v: true, label: 'Lucro meu' },
+                  { v: false, label: `Crédito de ${person?.name}` },
+                ].map((o) => (
+                  <button
+                    key={String(o.v)}
+                    type="button"
+                    role="radio"
+                    aria-checked={excessIsProfit === o.v}
+                    onClick={() => setExcessIsProfit(o.v)}
+                    className={cx(
+                      'min-h-11 truncate rounded-xl px-3 text-[15px] font-semibold transition-colors',
+                      excessIsProfit === o.v ? 'bg-label text-bg' : 'text-label-2 hover:text-label',
+                    )}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-label-2 mt-2 text-[13px]">
+                {excessIsProfit
+                  ? `Os ${brl(excess)} entram como lucro nas suas entradas.`
+                  : `Fica guardado: abate do que ${person?.name} te dever nos próximos ciclos.`}
+              </p>
             </div>
           )}
 

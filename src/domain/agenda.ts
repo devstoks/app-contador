@@ -166,11 +166,16 @@ export function agenda(data: AppData, today = todayKey(), idx: Index = buildInde
   }
 
   pay.sort((a, b) => Number(b.overdue) - Number(a.overdue) || byDate(a, b))
-  receive.sort((a, b) => Number(b.overdue > 0) - Number(a.overdue > 0) || byDate(a, b) || b.amount - a.amount)
+  receive.sort(
+    (a, b) => Number(b.overdue > 0) - Number(a.overdue > 0) || byDate(a, b) || b.amount - a.amount,
+  )
 
   const totalPay = sumCents(pay.map((p) => p.amount))
   const totalReceive = sumCents(receive.map((r) => r.amount))
-  const dated = pay.map((p) => p.date).filter((d): d is DateKey => !!d).sort()
+  const dated = pay
+    .map((p) => p.date)
+    .filter((d): d is DateKey => !!d)
+    .sort()
   const cardDues = myActiveCards(data)
     .filter((c) => !c.archived && c.dueDay)
     .map((c) => dateInMonth(focus, c.dueDay!))
@@ -184,7 +189,9 @@ export function agenda(data: AppData, today = todayKey(), idx: Index = buildInde
     totalReceive,
     fromPocket: totalPay - totalReceive,
     until: dated[dated.length - 1] ?? null,
-    dueRange: cardDues.length ? { first: cardDues[0]!, last: cardDues[cardDues.length - 1]! } : null,
+    dueRange: cardDues.length
+      ? { first: cardDues[0]!, last: cardDues[cardDues.length - 1]! }
+      : null,
   }
 }
 
@@ -204,7 +211,10 @@ export function invoiceShortStatus(
   return { text: monthDiff(upcoming, inv.month) > 0 ? 'próxima' : 'aberta' }
 }
 
-export function invoiceStatusText(inv: Invoice, today = todayKey()): {
+export function invoiceStatusText(
+  inv: Invoice,
+  today = todayKey(),
+): {
   text: string
   tone: 'lime' | 'orange' | 'red' | 'neutral' | 'green'
 } {
@@ -246,6 +256,8 @@ export interface PersonView {
   /** Quanto você deve a ela, já descontado o que você pagou. */
   iOwe: Cents
   net: Cents
+  /** Quanto ela mandou a mais do que devia (vira crédito dela, ou lucro seu se você quiser). */
+  overpaid: Cents
   myCardsUsed: Card[]
   theirCards: Card[]
   months: PersonMonth[]
@@ -272,7 +284,12 @@ export function personView(
     for (const o of expenseOccurrences(e, null, focus)) {
       const v = personValue(o, personId, idx)
       if (!v) continue
-      if (v > 0 && e.method === 'credit' && e.cardId && idx.cardById.get(e.cardId)?.ownerId === null)
+      if (
+        v > 0 &&
+        e.method === 'credit' &&
+        e.cardId &&
+        idx.cardById.get(e.cardId)?.ownerId === null
+      )
         myCardIds.add(e.cardId)
       let pm = byMonth.get(o.month)
       if (!pm) byMonth.set(o.month, (pm = { month: o.month, lines: [], owesMe: 0, iOwe: 0 }))
@@ -286,6 +303,7 @@ export function personView(
   }
 
   // pagamentos abatem do lado certo; se passar, vira crédito do outro lado
+  const sent = Math.max(0, summary.received - dueOwesMe)
   let owesMe = dueOwesMe - summary.received
   let iOwe = dueIOwe - summary.paid
   if (owesMe < 0) {
@@ -297,7 +315,12 @@ export function personView(
     iOwe = 0
   }
   const months = [...byMonth.values()]
-    .map((m) => ({ ...m, lines: m.lines.sort((a, b) => (a.occurrence.expense.date < b.occurrence.expense.date ? 1 : -1)) }))
+    .map((m) => ({
+      ...m,
+      lines: m.lines.sort((a, b) =>
+        a.occurrence.expense.date < b.occurrence.expense.date ? 1 : -1,
+      ),
+    }))
     .sort((a, b) => monthDiff(a.month, b.month))
 
   return {
@@ -305,6 +328,7 @@ export function personView(
     owesMe,
     iOwe,
     net: owesMe - iOwe,
+    overpaid: Math.min(sent, iOwe),
     myCardsUsed: [...myCardIds].map((id) => idx.cardById.get(id)!).filter(Boolean),
     theirCards: data.cards.filter((c) => c.ownerId === personId && !c.archived),
     months,

@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { ArrowDownLeft, ArrowUpRight, Check, Clock, Wallet } from 'lucide-react'
 import { useStore } from '@/app/store'
+import { personView } from '@/domain/agenda'
 import { invoiceFor, monthSummary, occurrencesInMonth, owedToOwner } from '@/domain/ledger'
+import { creditToProfit } from '@/db/repo'
 import { installmentText } from '@/domain/schedule'
 import { METHOD_LABEL } from '@/domain/types'
 import { brl, sumCents, type Cents } from '@/lib/money'
@@ -36,7 +38,7 @@ interface Move {
 
 /** Minha parte: só o que é seu — sua parte em cada fatura, o que entrou, saiu e ainda vai sair. */
 export default function Me() {
-  const { data, agenda, index, openEntry, today } = useStore()
+  const { data, agenda, index, openEntry, today, toast } = useStore()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [allMine, setAllMine] = useState(false)
@@ -84,7 +86,12 @@ export default function Me() {
       key: `inc:${x.income.id}:${x.month}`,
       date: x.income.recurring ? (`${month}-01` as DateKey) : x.income.date,
       title: x.income.description,
-      sub: x.income.recurring ? 'entrada todo mês' : 'entrada',
+      sub:
+        x.income.category === 'Excedente'
+          ? 'lucro, mandou a mais'
+          : x.income.recurring
+            ? `${x.income.category}, todo mês`
+            : x.income.category,
       amount: x.amount,
       dir: 'in',
       open: () => openEntry({ kind: 'income', id: x.income.id }),
@@ -137,6 +144,13 @@ export default function Me() {
     })
   moves.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   const entrou = sumCents(moves.filter((m) => m.dir === 'in').map((m) => m.amount))
+  const profit = sumCents(
+    s.incomes.filter((x) => x.income.category === 'Excedente').map((x) => x.amount),
+  )
+  // quem mandou a mais e ainda está como crédito da pessoa
+  const overpaid = data.people
+    .map((p) => ({ person: p, amount: personView(data, p.id, focus, index)?.overpaid ?? 0 }))
+    .filter((x) => x.amount > 0)
   const back = moves.filter((m) => m.dir === 'back')
   const backTotal = sumCents(back.map((m) => m.amount))
   const saiu = sumCents(moves.filter((m) => m.dir === 'out').map((m) => m.amount))
@@ -188,6 +202,7 @@ export default function Me() {
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Tile
+          sub={profit > 0 ? `${brl(profit).replace(/,\d\d$/, '')} de lucro` : undefined}
           label="Entrou"
           value={entrou}
           icon={<ArrowDownLeft size={16} strokeWidth={2.4} />}
@@ -208,8 +223,9 @@ export default function Me() {
         />
       </div>
       <p className="text-label-3 mt-2 text-[12px] leading-4">
-        Entrou = só as entradas que você lançou (o que te pagaram de volta não conta). Saiu =
-        faturas pagas, acertos que você fez e gastos no Pix, débito ou dinheiro.
+        Entrou = as entradas que você lançou e o lucro de quem mandou a mais (o que te pagaram de
+        volta não conta). Saiu = faturas pagas, acertos que você fez e gastos no Pix, débito ou
+        dinheiro.
         {month === focus ? ' Vai sair = faturas em aberto e o que você deve a alguém.' : ''}
       </p>
 
@@ -331,6 +347,32 @@ export default function Me() {
         rows={moves.filter((m) => m.dir === 'in')}
         empty={`Nenhuma entrada em ${monthName(month)}. Lance salário, freela ou venda em Novo lançamento, Entrada.`}
       />
+      {overpaid.length > 0 && (
+        <section className="bg-green-fill mt-4 rounded-2xl px-4 py-3">
+          <p className="text-green-ink text-[14px] font-semibold">Mandaram a mais</p>
+          <p className="text-ink-2 mt-0.5 text-[13px]">
+            Está guardado como crédito dessas pessoas. Se a sobra é sua, conte como lucro.
+          </p>
+          {overpaid.map(({ person, amount }) => (
+            <div key={person.id} className="mt-2 flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-[15px]">
+                <b className="font-semibold">{person.name}</b> mandou{' '}
+                <span className="num whitespace-nowrap">{brl(amount)}</span> a mais
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await creditToProfit(person.id, amount, today)
+                  toast(`${brl(amount)} de ${person.name} contado como lucro`)
+                }}
+                className="bg-ink h-9 shrink-0 rounded-full px-4 text-[14px] font-semibold text-white active:opacity-80"
+              >
+                Contar como lucro
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
       <MoveSection
         title="Saídas"
         total={saiu}
@@ -355,7 +397,9 @@ function Tile({
   icon,
   tone,
   muted,
+  sub,
 }: {
+  sub?: string
   label: string
   value: Cents
   icon: ReactNode
@@ -382,6 +426,7 @@ function Tile({
       >
         {muted ? '–' : brl(value).replace(/,\d\d$/, '')}
       </span>
+      {sub && <span className="text-lime block truncate text-[11px] font-semibold">{sub}</span>}
     </div>
   )
 }
