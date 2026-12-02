@@ -4,8 +4,13 @@ import { Check, Ellipsis, Plus } from 'lucide-react'
 import { useStore } from '@/app/store'
 import { deleteCard, payInvoice, saveCard, unpayInvoice } from '@/db/repo'
 import { SWATCHES } from '@/domain/categories'
-import { currentInvoiceMonth, invoiceStatusText, upcomingMonth } from '@/domain/agenda'
-import { invoiceFor, personSummary, type Invoice } from '@/domain/ledger'
+import {
+  currentInvoiceMonth,
+  invoiceShortStatus,
+  invoiceStatusText,
+  upcomingMonth,
+} from '@/domain/agenda'
+import { invoiceFor, othersPayOwnerOf, personSummary, type Invoice } from '@/domain/ledger'
 import { installmentText } from '@/domain/schedule'
 import type { Card, ID } from '@/domain/types'
 import { brl, sumCents, type Cents } from '@/lib/money'
@@ -24,8 +29,11 @@ import {
 import { Page, PaperTitle } from '@/components/Shell'
 import { CardFace, CardSwatch } from '@/components/CardFace'
 import { TourHint } from '@/tour/Tour'
+import { useIsDesktop } from '@/app/useMedia'
+import { InvoiceDetailDesktop, InvoicesListDesktop } from './InvoicesDesktop'
 import { CompositionBar } from '@/components/charts'
 import { CategoryIcon } from '@/components/icons'
+import { OwnerNote } from '@/components/OwnerNote'
 import {
   Avatar,
   BackLink,
@@ -52,6 +60,7 @@ export default function Invoices() {
   const { data, today, agenda, index } = useStore()
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState<Card | 'new' | null>(params.get('novo') ? 'new' : null)
+  const desk = useIsDesktop()
 
   const mine = data.cards.filter((c) => c.ownerId === null && !c.archived)
   const others = data.cards.filter((c) => c.ownerId !== null && !c.archived)
@@ -75,6 +84,23 @@ export default function Invoices() {
     setEditing(null)
     if (params.get('novo')) setParams({}, { replace: true })
   }
+
+  if (desk)
+    return (
+      <>
+        <InvoicesListDesktop
+          mine={mine}
+          others={others}
+          archived={archived}
+          current={current}
+          late={late}
+          totalOpen={totalOpen}
+          onAdd={() => setEditing('new')}
+          onEdit={(c) => setEditing(c)}
+        />
+        <CardSheet card={editing} onClose={close} />
+      </>
+    )
 
   const header = (
     <>
@@ -214,14 +240,6 @@ export default function Invoices() {
 /* Fatura de um cartão                                                 */
 /* ================================================================== */
 
-function shortStatus(inv: Invoice, upcoming: MonthKey): { text: string; red?: boolean; check?: boolean } {
-  if (inv.status === 'paga') return { text: 'paga', check: true }
-  if (inv.status === 'vencida') return { text: 'atrasada', red: true }
-  if (inv.status === 'fechada') return { text: 'fechada' }
-  if (inv.status === 'vazia') return { text: 'sem compras' }
-  return { text: monthDiff(upcoming, inv.month) > 0 ? 'próxima' : 'aberta' }
-}
-
 export function InvoiceDetail() {
   const { id } = useParams()
   const { data, index, today, agenda, openEntry, settings } = useStore()
@@ -230,9 +248,14 @@ export function InvoiceDetail() {
   const [paying, setPaying] = useState(false)
   const [editing, setEditing] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const desk = useIsDesktop()
 
   const card = id ? index.cardById.get(id) : undefined
-  const fromCard = card ? (card.ownerId ? agenda.focus : currentInvoiceMonth(data, card, today)) : agenda.focus
+  const fromCard = card
+    ? card.ownerId
+      ? agenda.focus
+      : currentInvoiceMonth(data, card, today)
+    : agenda.focus
   const qm = params.get('m')
   const month = isValidMonth(qm) ? qm : fromCard
 
@@ -270,6 +293,31 @@ export function InvoiceDetail() {
   const items = [...inv.items].sort((a, b) => (a.expense.date < b.expense.date ? 1 : -1))
   const shown = showAll ? items : items.slice(0, 6)
   const setMonth = (m: MonthKey) => setParams({ m }, { replace: true })
+  const charge = () =>
+    navigate(inv.byPerson.length === 1 ? `/pessoas/${inv.byPerson[0]!.personId}` : '/pessoas')
+  const youCount = inv.items.filter((o) => o.mine > 0).length
+
+  if (desk)
+    return (
+      <>
+        <InvoiceDetailDesktop
+          card={card}
+          owner={owner}
+          inv={inv}
+          month={month}
+          months={months}
+          upcoming={upcoming}
+          items={items}
+          setMonth={setMonth}
+          onEdit={() => setEditing(true)}
+          onPay={() => setPaying(true)}
+          onUnpay={() => void unpayInvoice(card.id, month)}
+          onCharge={charge}
+        />
+        <PaySheet open={paying} onClose={() => setPaying(false)} invoice={inv} />
+        <CardSheet card={editing ? card : null} onClose={() => setEditing(false)} />
+      </>
+    )
 
   const header = (
     <>
@@ -291,12 +339,14 @@ export function InvoiceDetail() {
       <div
         role="tablist"
         aria-label="Fatura"
-        className="scroll-x bg-surface relative -mx-1 mt-3 flex gap-1 rounded-2xl p-1"
+        className="scroll-x bg-surface fade-x relative -mx-1 mt-3 flex gap-1 rounded-2xl p-1"
         ref={pillsRef}
       >
         {months.map((m) => {
           const i = invoiceFor(data, card, m, today)
-          const s = owner ? { text: i.total > 0 ? brl(i.total).replace(/,\d\d$/, '') : '–' } : shortStatus(i, upcoming)
+          const s = owner
+            ? { text: i.total > 0 ? brl(i.total).replace(/,\d\d$/, '') : '–' }
+            : invoiceShortStatus(i, upcoming)
           const on = m === month
           return (
             <button
@@ -312,7 +362,9 @@ export function InvoiceDetail() {
             >
               <span className={cx('text-[15px]', on ? 'font-bold' : 'font-semibold')}>
                 {monthTitle(m)}
-                {monthDiff(monthOf(today), m) > 11 || monthDiff(m, monthOf(today)) > 11 ? ` ${m.slice(2, 4)}` : ''}
+                {monthDiff(monthOf(today), m) > 11 || monthDiff(m, monthOf(today)) > 11
+                  ? ` ${m.slice(2, 4)}`
+                  : ''}
               </span>
               <span
                 className={cx(
@@ -321,7 +373,9 @@ export function InvoiceDetail() {
                   !on && 'red' in s && s.red && 'text-red',
                 )}
               >
-                {'check' in s && s.check && <Check size={12} strokeWidth={3} className={on ? '' : 'text-lime'} />}
+                {'check' in s && s.check && (
+                  <Check size={12} strokeWidth={3} className={on ? '' : 'text-lime'} />
+                )}
                 {s.text}
               </span>
             </button>
@@ -338,16 +392,16 @@ export function InvoiceDetail() {
               Vence {dateLong(inv.dueDate)} para {owner.name}
             </p>
           )}
-          <p className="text-label-2 mt-3 text-[15px]">
-            Esse valor entra no que você deve para {owner.name}.
-          </p>
+          <OwnerNote items={inv.items} total={inv.total} owner={owner} />
         </>
       ) : (
         <>
           <p className="text-label-2 mt-6 text-[15px]">Total da fatura de {monthName(month)}</p>
           <BigAmount value={inv.total} size={44} />
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            {inv.dueDate && <span className="text-[15px] font-semibold">Vence {dateLong(inv.dueDate)}</span>}
+            {inv.dueDate && (
+              <span className="text-[15px] font-semibold">Vence {dateLong(inv.dueDate)}</span>
+            )}
             <Pill tone={st.tone}>{st.text}</Pill>
           </div>
           {inv.open > 0 && inv.open < inv.total && (
@@ -379,7 +433,7 @@ export function InvoiceDetail() {
           <Row
             leading={<Avatar name="Você" color="#B8F36A" size={40} photo={settings.photo} />}
             title="Você"
-            subtitle={`${inv.items.filter((o) => o.mine > 0).length} compras`}
+            subtitle={`${youCount} ${youCount === 1 ? 'compra' : 'compras'}`}
             trailing={brl(inv.mine)}
             last={inv.byPerson.length === 0}
           />
@@ -416,7 +470,15 @@ export function InvoiceDetail() {
               </RowIcon>
             }
             title={o.expense.description}
-            subtitle={[dateShort(o.expense.date), inst, who.length && `de ${who.join(', ')}`]
+            subtitle={[
+              dateShort(o.expense.date),
+              inst,
+              who.length && `de ${who.join(', ')}`,
+              owner &&
+                othersPayOwnerOf(o.expense) &&
+                who.length &&
+                `paga direto para ${owner.name}`,
+            ]
               .filter(Boolean)
               .join(', ')}
             trailing={brl(o.amount)}
@@ -436,19 +498,17 @@ export function InvoiceDetail() {
 
       <div className="mt-6 grid grid-cols-[1fr_1.3fr] gap-2.5">
         {owner ? (
-          <Button variant="dark" size="lg" className="col-span-2" onClick={() => navigate(`/pessoas/${owner.id}`)}>
+          <Button
+            variant="dark"
+            size="lg"
+            className="col-span-2"
+            onClick={() => navigate(`/pessoas/${owner.id}`)}
+          >
             Ver acerto com {owner.name}
           </Button>
         ) : (
           <>
-            <Button
-              variant="paper"
-              size="lg"
-              disabled={inv.byPerson.length === 0}
-              onClick={() =>
-                navigate(inv.byPerson.length === 1 ? `/pessoas/${inv.byPerson[0]!.personId}` : '/pessoas')
-              }
-            >
+            <Button variant="paper" size="lg" disabled={inv.byPerson.length === 0} onClick={charge}>
               Cobrar
             </Button>
             {inv.status === 'paga' ? (
@@ -456,7 +516,12 @@ export function InvoiceDetail() {
                 Desfazer pagamento
               </Button>
             ) : (
-              <Button variant="dark" size="lg" disabled={inv.open <= 0} onClick={() => setPaying(true)}>
+              <Button
+                variant="dark"
+                size="lg"
+                disabled={inv.open <= 0}
+                onClick={() => setPaying(true)}
+              >
                 Paguei a fatura
               </Button>
             )}
@@ -470,7 +535,15 @@ export function InvoiceDetail() {
   )
 }
 
-function PersonShareRow({ personId, amount, last }: { personId: ID; amount: Cents; last: boolean }) {
+export function PersonShareRow({
+  personId,
+  amount,
+  last,
+}: {
+  personId: ID
+  amount: Cents
+  last: boolean
+}) {
   const { data, index, agenda } = useStore()
   const p = index.personById.get(personId)
   const s = p ? personSummary(data, personId, agenda.focus, index) : null
@@ -502,7 +575,15 @@ function PersonShareRow({ personId, amount, last }: { personId: ID; amount: Cent
 /* Pagar a fatura                                                      */
 /* ================================================================== */
 
-function PaySheet({ open, onClose, invoice }: { open: boolean; onClose: () => void; invoice: Invoice }) {
+function PaySheet({
+  open,
+  onClose,
+  invoice,
+}: {
+  open: boolean
+  onClose: () => void
+  invoice: Invoice
+}) {
   return (
     <Sheet open={open} onClose={onClose} title="Pagar fatura">
       {open && <PayForm invoice={invoice} onClose={onClose} />}
@@ -540,7 +621,13 @@ function PayForm({ invoice, onClose }: { invoice: Invoice; onClose: () => void }
       )}
       <div>
         <Label htmlFor="pay-date">Data do pagamento</Label>
-        <input id="pay-date" type="date" className="field" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <input
+          id="pay-date"
+          type="date"
+          className="field"
+          value={date}
+          onChange={(e) => e.target.value && setDate(e.target.value)}
+        />
       </div>
       {amount > 0 && amount < invoice.open && (
         <p className="text-label-2 text-[14px]">
@@ -567,7 +654,15 @@ export function CardSheet({ card, onClose }: { card: Card | 'new' | null; onClos
   )
 }
 
-function DayInput({ id, value, onChange }: { id: string; value: number | null; onChange: (v: number | null) => void }) {
+function DayInput({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: number | null
+  onChange: (v: number | null) => void
+}) {
   return (
     <input
       id={id}
@@ -621,8 +716,8 @@ function CardForm({ card, onClose }: { card?: Card; onClose: () => void }) {
       }}
     >
       <TourHint step="card">
-        Coloque o nome (ex.: Nubank), deixe em <b>Meu</b> e preencha o dia que fecha e o dia que vence.
-        Depois toque em <b>Adicionar cartão</b>.
+        Coloque o nome (ex.: Nubank), deixe em <b>Meu</b> e preencha o dia que fecha e o dia que
+        vence. Depois toque em <b>Adicionar cartão</b>.
       </TourHint>
       <div>
         <Label htmlFor="card-name">Nome</Label>
@@ -727,7 +822,9 @@ function CardForm({ card, onClose }: { card?: Card; onClose: () => void }) {
                 const r = await deleteCard(card.id)
                 onClose()
                 navigate('/faturas')
-                toast(r === 'archived' ? 'Cartão arquivado (ele tem lançamentos)' : 'Cartão apagado')
+                toast(
+                  r === 'archived' ? 'Cartão arquivado (ele tem lançamentos)' : 'Cartão apagado',
+                )
               }}
             >
               Apagar cartão

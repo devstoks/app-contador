@@ -62,6 +62,11 @@ export interface Expense extends BaseRecord {
   splits: Split[]
   /** Parcelas que já estavam acertadas antes de eu cadastrar (não entram nas cobranças). */
   paidInstallments: number
+  /**
+   * Só vale para compra no cartão de outra pessoa: as outras pessoas da compra acertam
+   * direto com o dono do cartão (eu só devo a minha parte e não cobro ninguém).
+   */
+  othersPayOwner?: boolean
   note: string
 }
 

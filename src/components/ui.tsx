@@ -672,6 +672,7 @@ export function Sheet({
   children,
   left,
   right,
+  wide,
 }: {
   open: boolean
   onClose: () => void
@@ -680,6 +681,8 @@ export function Sheet({
   /** Por padrão, "Cancelar". */
   left?: ReactNode
   right?: ReactNode
+  /** No computador vira uma janela larga (formulários em duas colunas). */
+  wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -699,7 +702,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={cx('sheet', wide && 'sheet-wide')}
       onClick={(e) => {
         if (e.target === ref.current) onClose()
       }}

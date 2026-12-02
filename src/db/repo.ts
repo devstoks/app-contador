@@ -120,6 +120,7 @@ export async function saveExpense(draft: Draft<Expense>): Promise<Expense> {
         draft.recurring || !credit ? 0 : Math.max(0, Math.floor(draft.paidInstallments)),
       endMonth: draft.recurring ? draft.endMonth : null,
       splits: normalizeSplits(draft.splits),
+      othersPayOwner: credit ? draft.othersPayOwner : undefined,
     },
     existing,
   )

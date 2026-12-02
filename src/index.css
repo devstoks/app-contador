@@ -201,6 +201,16 @@ dialog.sheet[open] {
     border-radius: 24px;
   }
 }
+@media (min-width: 1024px) {
+  dialog.sheet.sheet-wide {
+    max-width: min(960px, calc(100vw - 80px));
+    max-height: 88dvh;
+  }
+  dialog.sheet.sheet-wide > div > div {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
 @keyframes sheet-up {
   from {
     transform: translateY(40px);
@@ -278,4 +288,9 @@ dialog.sheet[open] {
     transform: translateY(-3px);
     box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
   }
+}
+
+/* faixa rolável com as pontas sumindo, para mostrar que tem mais dos lados */
+.fade-x {
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }

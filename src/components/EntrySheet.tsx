@@ -51,7 +51,7 @@ export function EntrySheet() {
     ? { expense: 'Editar gasto', income: 'Editar entrada', transfer: 'Editar acerto' }[entry.kind]
     : 'Novo lançamento'
   return (
-    <Sheet open={!!entry} onClose={closeEntry} title={title}>
+    <Sheet open={!!entry} onClose={closeEntry} title={title} wide>
       {entry && <EntryBody key={`${entry.kind}${entry.id ?? ''}`} entry={entry} />}
     </Sheet>
   )
@@ -75,9 +75,15 @@ function EntryBody({ entry }: { entry: EntryRequest }) {
           ]}
         />
       )}
-      {tab === 'expense' && <ExpenseForm req={entry.kind === 'expense' ? entry : { kind: 'expense' }} />}
-      {tab === 'income' && <IncomeForm req={entry.kind === 'income' ? entry : { kind: 'income' }} />}
-      {tab === 'transfer' && <TransferForm req={entry.kind === 'transfer' ? entry : { kind: 'transfer' }} />}
+      {tab === 'expense' && (
+        <ExpenseForm req={entry.kind === 'expense' ? entry : { kind: 'expense' }} />
+      )}
+      {tab === 'income' && (
+        <IncomeForm req={entry.kind === 'income' ? entry : { kind: 'income' }} />
+      )}
+      {tab === 'transfer' && (
+        <TransferForm req={entry.kind === 'transfer' ? entry : { kind: 'transfer' }} />
+      )}
     </>
   )
 }
@@ -128,7 +134,10 @@ function CategoryStrip({
     if (el && on) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2
   }, [])
   return (
-    <div ref={ref} className="scroll-x -mx-5 mt-4 flex gap-2 px-5">
+    <div
+      ref={ref}
+      className="scroll-x -mx-5 mt-4 flex gap-2 px-5 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+    >
       {options.map((c) => (
         <button
           key={c}
@@ -156,14 +165,24 @@ function Options({ children }: { children: React.ReactNode }) {
   )
 }
 
-function DateRow({ label, value, onChange }: { label: string; value: DateKey; onChange: (d: DateKey) => void }) {
+function DateRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: DateKey
+  onChange: (d: DateKey) => void
+}) {
   return (
     <label className="flex min-h-12 items-center justify-between gap-3 px-4">
       <span className="flex items-center gap-2 text-[16px]">
         <CalendarDays size={18} className="text-label-2" aria-hidden /> {label}
       </span>
       <span className="relative">
-        <span className="text-label-2 text-[16px]">{value === todayKey() ? `Hoje, ${dateShort(value)}` : dateShort(value)}</span>
+        <span className="text-label-2 text-[16px]">
+          {value === todayKey() ? `Hoje, ${dateShort(value)}` : dateShort(value)}
+        </span>
         <input
           type="date"
           aria-label={label}
@@ -247,7 +266,10 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
   const [categoryTouched, setCategoryTouched] = useState(!!existing)
   const [date, setDate] = useState<DateKey>(existing?.date ?? todayKey())
   const [payment, setPayment] = useState<string>(() => {
-    if (existing) return existing.method === 'credit' && existing.cardId ? `card:${existing.cardId}` : existing.method
+    if (existing)
+      return existing.method === 'credit' && existing.cardId
+        ? `card:${existing.cardId}`
+        : existing.method
     // começa no último cartão seu que você usou
     const last = [...data.expenses]
       .filter((e) => e.method === 'credit' && myCards.some((c) => c.id === e.cardId))
@@ -260,7 +282,8 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
   const [firstMonthOverride, setFirstMonthOverride] = useState<MonthKey | ''>(() => {
     if (!existing) return ''
     const c = existing.cardId ? (index.cardById.get(existing.cardId) ?? null) : null
-    const auto = existing.method === 'credit' ? invoiceMonthFor(existing.date, c) : monthOf(existing.date)
+    const auto =
+      existing.method === 'credit' ? invoiceMonthFor(existing.date, c) : monthOf(existing.date)
     return existing.firstMonth === auto ? '' : existing.firstMonth
   })
   const [endMonth, setEndMonth] = useState<MonthKey | ''>(existing?.endMonth ?? '')
@@ -268,7 +291,13 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
   const [custom, setCustom] = useState<Record<ID, Cents> | null>(init.custom)
   const [paidInput, setPaidInput] = useState<number>(existing ? existing.paidInstallments : -1)
   const [note, setNote] = useState(existing?.note ?? '')
-  const [more, setMore] = useState(!!existing && (!!existing.note || existing.paidInstallments > 0 || !!firstMonthOverride))
+  // cartão de outra pessoa: quem usou acerta direto com o dono? (null = escolha automática)
+  const [directInput, setDirectInput] = useState<boolean | null>(
+    typeof existing?.othersPayOwner === 'boolean' ? existing.othersPayOwner : null,
+  )
+  const [more, setMore] = useState(
+    !!existing && (!!existing.note || existing.paidInstallments > 0 || !!firstMonthOverride),
+  )
   const [error, setError] = useState('')
 
   const cardId = payment.startsWith('card:') ? payment.slice(5) : null
@@ -283,7 +312,8 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
   // sugestões de descrição a partir do que já foi lançado
   const known = useMemo(() => {
     const map = new Map<string, Expense>()
-    for (const e of [...data.expenses].sort((a, b) => a.updatedAt - b.updatedAt)) map.set(e.description.toLowerCase(), e)
+    for (const e of [...data.expenses].sort((a, b) => a.updatedAt - b.updatedAt))
+      map.set(e.description.toLowerCase(), e)
     return map
   }, [data.expenses])
   const onDescription = (v: string) => {
@@ -305,6 +335,15 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
   })()
   const others = sumCents(splits.map((s) => s.amount))
   const mine = amount - others
+  const owner =
+    method === 'credit' && card?.ownerId ? index.personById.get(card.ownerId) : undefined
+  const payers = owner ? splits.filter((s) => s.personId !== owner.id) : []
+  const payerNames = payers.map((s) => index.personById.get(s.personId)?.name ?? '?')
+  const payersText =
+    payerNames.length <= 1
+      ? (payerNames[0] ?? '')
+      : `${payerNames.slice(0, -1).join(', ')} e ${payerNames[payerNames.length - 1]}`
+  const direct = payers.length > 0 && (directInput ?? mine <= 0)
   const toggle = (id: ID) => {
     setCustom(null)
     setSel((s) => {
@@ -322,9 +361,19 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
       const due = invoiceDates(card, firstMonth).dueDate
       const owner = card.ownerId ? index.personById.get(card.ownerId) : undefined
       const where = `na fatura de ${monthName(firstMonth)} do ${card.name}${due ? `, que vence em ${dateShort(due)}` : ''}`
-      if (recurring) parts.push(`Todo mês no ${card.name}, a partir da fatura de ${monthName(firstMonth)}.`)
-      else if (n > 1) parts.push(`${n}x de ${brl(Math.round(amount / n))}. A primeira entra ${where}.`)
+      if (recurring)
+        parts.push(`Todo mês no ${card.name}, a partir da fatura de ${monthName(firstMonth)}.`)
+      else if (n > 1)
+        parts.push(`${n}x de ${brl(Math.round(amount / n))}. A primeira entra ${where}.`)
       else parts.push(`Entra ${where}.`)
+      if (owner && direct) {
+        parts.push(
+          mine > 0
+            ? `Você acerta só a sua parte (${brl(mine)}) com ${owner.name}; ${payersText} ${payers.length > 1 ? 'pagam' : 'paga'} direto para ${owner.name}.`
+            : `${payersText} ${payers.length > 1 ? 'pagam' : 'paga'} direto para ${owner.name}. Não entra no que você deve nem no que te devem.`,
+        )
+        return parts.join(' ')
+      }
       if (owner) parts.push(`O valor entra no que você deve para ${owner.name}.`)
     } else {
       parts.push(`Conta no ciclo de ${monthName(firstMonth)}.`)
@@ -334,8 +383,13 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
       parts.push(`${p?.name ?? 'A pessoa'} passa a te dever ${brl(amount)}.`)
     } else if (splits.length) {
       const names = splits.map((s) => index.personById.get(s.personId)?.name ?? '?')
-      const who = names.length === 1 ? `${names[0]} passa` : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]} passam`
-      parts.push(`${who} a te dever ${brl(others)}${meToo ? `; sua parte é ${brl(Math.max(0, mine))}` : ''}.`)
+      const who =
+        names.length === 1
+          ? `${names[0]} passa`
+          : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]} passam`
+      parts.push(
+        `${who} a te dever ${brl(others)}${meToo ? `; sua parte é ${brl(Math.max(0, mine))}` : ''}.`,
+      )
     }
     return parts.join(' ')
   })()
@@ -359,6 +413,7 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
       endMonth: recurring && endMonth ? endMonth : null,
       splits,
       paidInstallments,
+      othersPayOwner: payers.length > 0 ? direct : undefined,
       note: note.trim(),
     })
     closeEntry()
@@ -386,166 +441,280 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
       }}
     >
       <TourHint step="expense">
-        Digite o valor, escolha o cartão e, em <b>De quem é o gasto</b>, toque na pessoa. O aviso verde no
-        fim mostra em qual fatura cai e quanto ela passa a te dever. Depois, <b>Salvar gasto</b>.
+        Digite o valor, escolha o cartão e, em <b>De quem é o gasto</b>, toque na pessoa. O aviso
+        verde no fim mostra em qual fatura cai e quanto ela passa a te dever. Depois,{' '}
+        <b>Salvar gasto</b>.
       </TourHint>
-      <MoneyInput hero value={amount} onChange={setAmount} autoFocus={!existing} ariaLabel="Valor do gasto" />
-      <DescriptionInput value={description} onChange={onDescription} placeholder="Descrição" list="exp-known" />
-      <datalist id="exp-known">
-        {[...known.values()].slice(-60).map((e) => (
-          <option key={e.id} value={e.description} />
-        ))}
-      </datalist>
-      <CategoryStrip
-        options={EXPENSE_CATEGORIES}
-        value={category}
-        onChange={(c) => {
-          setCategory(c)
-          setCategoryTouched(true)
-        }}
-      />
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          <MoneyInput
+            hero
+            value={amount}
+            onChange={setAmount}
+            autoFocus={!existing}
+            ariaLabel="Valor do gasto"
+          />
+          <DescriptionInput
+            value={description}
+            onChange={onDescription}
+            placeholder="Descrição"
+            list="exp-known"
+          />
+          <datalist id="exp-known">
+            {[...known.values()].slice(-60).map((e) => (
+              <option key={e.id} value={e.description} />
+            ))}
+          </datalist>
+          <CategoryStrip
+            options={EXPENSE_CATEGORIES}
+            value={category}
+            onChange={(c) => {
+              setCategory(c)
+              setCategoryTouched(true)
+            }}
+          />
 
-      <p className="text-label-2 mt-6 mb-2 text-[13px]">Em qual cartão</p>
-      <div className="scroll-x -mx-5 flex gap-2 px-5">
-        {myCards.map((c) => (
-          <Chip key={c.id} active={payment === `card:${c.id}`} onClick={() => setPayment(`card:${c.id}`)}>
-            <CardSwatch color={c.color} /> {c.name}
-          </Chip>
-        ))}
-        {otherCards.map((c) => (
-          <Chip key={c.id} active={payment === `card:${c.id}`} onClick={() => setPayment(`card:${c.id}`)}>
-            <CardSwatch color={c.color} outline />
-            {c.name}
-            <span className="text-label-2 font-normal">de {index.personById.get(c.ownerId!)?.name ?? '?'}</span>
-          </Chip>
-        ))}
-        {(['pix', 'debit', 'cash'] as const).map((m) => (
-          <Chip key={m} active={payment === m} onClick={() => setPayment(m)}>
-            {{ pix: 'Pix', debit: 'Débito', cash: 'Dinheiro' }[m]}
-          </Chip>
-        ))}
-      </div>
+          <p className="text-label-2 mt-6 mb-2 text-[13px]">Em qual cartão</p>
+          <div className="scroll-x -mx-5 flex gap-2 px-5 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+            {myCards.map((c) => (
+              <Chip
+                key={c.id}
+                active={payment === `card:${c.id}`}
+                onClick={() => setPayment(`card:${c.id}`)}
+              >
+                <CardSwatch color={c.color} /> {c.name}
+              </Chip>
+            ))}
+            {otherCards.map((c) => (
+              <Chip
+                key={c.id}
+                active={payment === `card:${c.id}`}
+                onClick={() => setPayment(`card:${c.id}`)}
+              >
+                <CardSwatch color={c.color} outline />
+                {c.name}
+                <span className="text-label-2 font-normal">
+                  de {index.personById.get(c.ownerId!)?.name ?? '?'}
+                </span>
+              </Chip>
+            ))}
+            {(['pix', 'debit', 'cash'] as const).map((m) => (
+              <Chip key={m} active={payment === m} onClick={() => setPayment(m)}>
+                {{ pix: 'Pix', debit: 'Débito', cash: 'Dinheiro' }[m]}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="min-w-0 lg:pt-2">
+          <p className="text-label-2 mt-5 mb-2 text-[13px] lg:mt-0">De quem é o gasto</p>
+          <PeoplePicker selected={sel} onToggle={toggle} withMe myName="Eu" />
 
-      <p className="text-label-2 mt-5 mb-2 text-[13px]">De quem é o gasto</p>
-      <PeoplePicker selected={sel} onToggle={toggle} withMe myName="Eu" />
+          {owner && payers.length > 0 && (
+            <div className="mt-4">
+              <p className="text-label-2 mb-2 text-[13px]">
+                Quem paga {owner.name} pela parte {payers.length > 1 ? 'deles' : `de ${payersText}`}
+                ?
+              </p>
+              <div
+                className="bg-surface-2 grid grid-cols-2 gap-1 rounded-2xl p-1"
+                role="radiogroup"
+              >
+                {[
+                  {
+                    v: true,
+                    label: `${payers.length > 1 ? 'Eles pagam' : `${payersText} paga`} direto`,
+                  },
+                  { v: false, label: 'Eu pago e cobro' },
+                ].map((o) => (
+                  <button
+                    key={String(o.v)}
+                    type="button"
+                    role="radio"
+                    aria-checked={direct === o.v}
+                    onClick={() => setDirectInput(o.v)}
+                    className={cx(
+                      'min-h-11 truncate rounded-xl px-3 text-[15px] font-semibold transition-colors',
+                      direct === o.v ? 'bg-label text-bg' : 'text-label-2 hover:text-label',
+                    )}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-      {splits.length > 0 && (people.length > 1 || meToo) && (
-        <div className="bg-surface-2 [&>*]:border-surface-3 mt-3 overflow-hidden rounded-2xl [&>*:not(:last-child)]:border-b">
-          {splits.map((s) => {
-            const p = index.personById.get(s.personId)
-            return (
-              <div key={s.personId} className="flex items-center gap-3 px-3 py-2">
-                <Avatar name={p?.name ?? '?'} color={p?.color ?? '#999'} size={28} />
-                <span className="min-w-0 flex-1 truncate">{p?.name}</span>
-                <div className="w-36">
-                  <MoneyInput
-                    ariaLabel={`Parte de ${p?.name}`}
-                    value={s.amount}
-                    onChange={(v) =>
-                      setCustom({ ...Object.fromEntries(splits.map((x) => [x.personId, x.amount])), [s.personId]: v })
+          {splits.length > 0 && (people.length > 1 || meToo) && (
+            <div className="bg-surface-2 [&>*]:border-surface-3 mt-3 overflow-hidden rounded-2xl [&>*:not(:last-child)]:border-b">
+              {splits.map((s) => {
+                const p = index.personById.get(s.personId)
+                return (
+                  <div key={s.personId} className="flex items-center gap-3 px-3 py-2">
+                    <Avatar name={p?.name ?? '?'} color={p?.color ?? '#999'} size={28} />
+                    <span className="min-w-0 flex-1 truncate">{p?.name}</span>
+                    <div className="w-36">
+                      <MoneyInput
+                        ariaLabel={`Parte de ${p?.name}`}
+                        value={s.amount}
+                        onChange={(v) =>
+                          setCustom({
+                            ...Object.fromEntries(splits.map((x) => [x.personId, x.amount])),
+                            [s.personId]: v,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+              {meToo && (
+                <div className="flex items-center justify-between px-4 py-3">
+                  <span className="text-label-2">Sua parte</span>
+                  <span className={cx('num font-semibold', mine < 0 && 'text-red')}>
+                    {mine < 0 ? `−${brl(-mine)}` : brl(mine)}
+                  </span>
+                </div>
+              )}
+              {custom && (
+                <button
+                  type="button"
+                  className="text-lime w-full px-4 py-3 text-left text-[15px]"
+                  onClick={() => setCustom(null)}
+                >
+                  Dividir em partes iguais de novo
+                </button>
+              )}
+            </div>
+          )}
+
+          <Options>
+            <DateRow
+              label={method === 'credit' ? 'Data da compra' : 'Data'}
+              value={date}
+              onChange={setDate}
+            />
+            {method === 'credit' && !recurring && (
+              <div className="flex min-h-12 items-center justify-between gap-3 px-4">
+                <span className="text-[16px]">Parcelas</span>
+                <span className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Menos parcelas"
+                    className="bg-surface-3 grid size-8 place-items-center rounded-full"
+                    onClick={() => setInstallments((x) => Math.max(1, x - 1))}
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="num w-16 text-center text-[16px] font-semibold">
+                    {n === 1 ? 'À vista' : `${n}x`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Mais parcelas"
+                    className="bg-surface-3 grid size-8 place-items-center rounded-full"
+                    onClick={() => setInstallments((x) => Math.min(72, x + 1))}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </span>
+              </div>
+            )}
+            <div className="px-4">
+              <Switch
+                checked={recurring}
+                onChange={setRecurring}
+                label="Repete todo mês"
+                hint="Assinaturas, contas fixas"
+              />
+            </div>
+          </Options>
+
+          {callout && <Callout>{callout}</Callout>}
+
+          {!more ? (
+            <button
+              type="button"
+              className="text-lime mt-4 text-[15px]"
+              onClick={() => setMore(true)}
+            >
+              Mais opções
+            </button>
+          ) : (
+            <div className="mt-5 space-y-4">
+              <div>
+                <Label htmlFor="exp-first">
+                  {method === 'credit'
+                    ? recurring
+                      ? 'Primeira fatura'
+                      : 'Fatura da 1ª parcela'
+                    : 'Ciclo'}
+                </Label>
+                <MonthSelect
+                  id="exp-first"
+                  value={firstMonth}
+                  onChange={(m) => setFirstMonthOverride(m === autoFirst ? '' : m)}
+                />
+              </div>
+              {recurring && (
+                <div>
+                  <Label htmlFor="exp-end" hint="vazio = sem fim">
+                    Último mês
+                  </Label>
+                  <MonthSelect
+                    id="exp-end"
+                    value={endMonth}
+                    onChange={setEndMonth}
+                    emptyLabel="Sem fim"
+                    from={0}
+                  />
+                </div>
+              )}
+              {method === 'credit' && !recurring && n > 1 && (
+                <div>
+                  <Label htmlFor="exp-paid" hint={`de ${n}`}>
+                    Parcelas já acertadas antes de cadastrar
+                  </Label>
+                  <input
+                    id="exp-paid"
+                    inputMode="numeric"
+                    className="field num"
+                    value={paidInstallments}
+                    onChange={(e) =>
+                      setPaidInput(
+                        Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)),
+                      )
                     }
                   />
                 </div>
+              )}
+              <div>
+                <Label htmlFor="exp-note">Observação</Label>
+                <input
+                  id="exp-note"
+                  className="field"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Opcional"
+                />
               </div>
-            )
-          })}
-          {meToo && (
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-label-2">Sua parte</span>
-              <span className={cx('num font-semibold', mine < 0 && 'text-red')}>
-                {mine < 0 ? `−${brl(-mine)}` : brl(mine)}
-              </span>
             </div>
           )}
-          {custom && (
-            <button type="button" className="text-lime w-full px-4 py-3 text-left text-[15px]" onClick={() => setCustom(null)}>
-              Dividir em partes iguais de novo
-            </button>
+          {!more && method === 'credit' && !recurring && paidInstallments > 0 && (
+            <p className="text-label-2 mt-2 text-[13px]">
+              Compra antiga: {paidInstallments}{' '}
+              {paidInstallments === 1 ? 'parcela já foi acertada' : 'parcelas já foram acertadas'}.
+              Ajuste em “Mais opções”.
+            </p>
           )}
+
+          <FormFooter
+            editing={!!existing}
+            saveLabel="Salvar gasto"
+            onDelete={() => void remove()}
+            error={error}
+          />
         </div>
-      )}
-
-      <Options>
-        <DateRow label={method === 'credit' ? 'Data da compra' : 'Data'} value={date} onChange={setDate} />
-        {method === 'credit' && !recurring && (
-          <div className="flex min-h-12 items-center justify-between gap-3 px-4">
-            <span className="text-[16px]">Parcelas</span>
-            <span className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Menos parcelas"
-                className="bg-surface-3 grid size-8 place-items-center rounded-full"
-                onClick={() => setInstallments((x) => Math.max(1, x - 1))}
-              >
-                <Minus size={16} />
-              </button>
-              <span className="num w-16 text-center text-[16px] font-semibold">{n === 1 ? 'À vista' : `${n}x`}</span>
-              <button
-                type="button"
-                aria-label="Mais parcelas"
-                className="bg-surface-3 grid size-8 place-items-center rounded-full"
-                onClick={() => setInstallments((x) => Math.min(72, x + 1))}
-              >
-                <Plus size={16} />
-              </button>
-            </span>
-          </div>
-        )}
-        <div className="px-4">
-          <Switch checked={recurring} onChange={setRecurring} label="Repete todo mês" hint="Assinaturas, contas fixas" />
-        </div>
-      </Options>
-
-      {callout && <Callout>{callout}</Callout>}
-
-      {!more ? (
-        <button type="button" className="text-lime mt-4 text-[15px]" onClick={() => setMore(true)}>
-          Mais opções
-        </button>
-      ) : (
-        <div className="mt-5 space-y-4">
-          <div>
-            <Label htmlFor="exp-first">
-              {method === 'credit' ? (recurring ? 'Primeira fatura' : 'Fatura da 1ª parcela') : 'Ciclo'}
-            </Label>
-            <MonthSelect id="exp-first" value={firstMonth} onChange={(m) => setFirstMonthOverride(m === autoFirst ? '' : m)} />
-          </div>
-          {recurring && (
-            <div>
-              <Label htmlFor="exp-end" hint="vazio = sem fim">
-                Último mês
-              </Label>
-              <MonthSelect id="exp-end" value={endMonth} onChange={setEndMonth} emptyLabel="Sem fim" from={0} />
-            </div>
-          )}
-          {method === 'credit' && !recurring && n > 1 && (
-            <div>
-              <Label htmlFor="exp-paid" hint={`de ${n}`}>
-                Parcelas já acertadas antes de cadastrar
-              </Label>
-              <input
-                id="exp-paid"
-                inputMode="numeric"
-                className="field num"
-                value={paidInstallments}
-                onChange={(e) => setPaidInput(Math.max(0, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))}
-              />
-            </div>
-          )}
-          <div>
-            <Label htmlFor="exp-note">Observação</Label>
-            <input id="exp-note" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" />
-          </div>
-        </div>
-      )}
-      {!more && method === 'credit' && !recurring && paidInstallments > 0 && (
-        <p className="text-label-2 mt-2 text-[13px]">
-          Compra antiga: {paidInstallments} {paidInstallments === 1 ? 'parcela já foi acertada' : 'parcelas já foram acertadas'}.
-          Ajuste em “Mais opções”.
-        </p>
-      )}
-
-      <FormFooter editing={!!existing} saveLabel="Salvar gasto" onDelete={() => void remove()} error={error} />
+      </div>
     </form>
   )
 }
@@ -556,7 +725,9 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
 
 function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> }) {
   const { data, closeEntry, toast } = useStore()
-  const existing: Income | undefined = req.id ? data.incomes.find((i) => i.id === req.id) : undefined
+  const existing: Income | undefined = req.id
+    ? data.incomes.find((i) => i.id === req.id)
+    : undefined
   const [amount, setAmount] = useState<Cents>(existing?.amount ?? 0)
   const [description, setDescription] = useState(existing?.description ?? '')
   const [category, setCategory] = useState(existing?.category ?? 'Cliente')
@@ -598,38 +769,78 @@ function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> })
         void submit()
       }}
     >
-      <MoneyInput hero value={amount} onChange={setAmount} autoFocus={!existing} ariaLabel="Valor recebido" />
-      <DescriptionInput value={description} onChange={setDescription} placeholder="De onde veio" />
-      <CategoryStrip options={INCOME_CATEGORIES} value={category} onChange={setCategory} />
-      <Segmented<IncomeType>
-        className="mt-5"
-        label="Tipo de entrada"
-        value={type}
-        onChange={setType}
-        options={[
-          { value: 'variavel', label: 'Variável' },
-          { value: 'fixo', label: 'Fixa' },
-        ]}
-      />
-      <Options>
-        <DateRow label="Data" value={date} onChange={setDate} />
-        <div className="px-4">
-          <Switch checked={recurring} onChange={setRecurring} label="Recebo todo mês" hint="Salário, mensalidade de cliente" />
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          <MoneyInput
+            hero
+            value={amount}
+            onChange={setAmount}
+            autoFocus={!existing}
+            ariaLabel="Valor recebido"
+          />
+          <DescriptionInput
+            value={description}
+            onChange={setDescription}
+            placeholder="De onde veio"
+          />
+          <CategoryStrip options={INCOME_CATEGORIES} value={category} onChange={setCategory} />
+          <Segmented<IncomeType>
+            className="mt-5"
+            label="Tipo de entrada"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: 'variavel', label: 'Variável' },
+              { value: 'fixo', label: 'Fixa' },
+            ]}
+          />
         </div>
-      </Options>
-      {recurring && (
-        <div className="mt-4">
-          <Label htmlFor="inc-end" hint="vazio = sem fim">
-            Último mês
-          </Label>
-          <MonthSelect id="inc-end" value={endMonth} onChange={setEndMonth} emptyLabel="Sem fim" from={0} />
+        <div className="min-w-0 lg:pt-2">
+          <div className="lg:-mt-5">
+            <Options>
+              <DateRow label="Data" value={date} onChange={setDate} />
+              <div className="px-4">
+                <Switch
+                  checked={recurring}
+                  onChange={setRecurring}
+                  label="Recebo todo mês"
+                  hint="Salário, mensalidade de cliente"
+                />
+              </div>
+            </Options>
+            {recurring && (
+              <div className="mt-4">
+                <Label htmlFor="inc-end" hint="vazio = sem fim">
+                  Último mês
+                </Label>
+                <MonthSelect
+                  id="inc-end"
+                  value={endMonth}
+                  onChange={setEndMonth}
+                  emptyLabel="Sem fim"
+                  from={0}
+                />
+              </div>
+            )}
+            <div className="mt-4">
+              <Label htmlFor="inc-note">Observação</Label>
+              <input
+                id="inc-note"
+                className="field"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Opcional"
+              />
+            </div>
+            <FormFooter
+              editing={!!existing}
+              saveLabel="Salvar entrada"
+              onDelete={() => void remove()}
+              error={error}
+            />
+          </div>
         </div>
-      )}
-      <div className="mt-4">
-        <Label htmlFor="inc-note">Observação</Label>
-        <input id="inc-note" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" />
       </div>
-      <FormFooter editing={!!existing} saveLabel="Salvar entrada" onDelete={() => void remove()} error={error} />
     </form>
   )
 }
@@ -640,8 +851,12 @@ function IncomeForm({ req }: { req: Extract<EntryRequest, { kind: 'income' }> })
 
 function TransferForm({ req }: { req: Extract<EntryRequest, { kind: 'transfer' }> }) {
   const { data, index, agenda, closeEntry, toast } = useStore()
-  const existing: Transfer | undefined = req.id ? data.transfers.find((t) => t.id === req.id) : undefined
-  const [direction, setDirection] = useState<'in' | 'out'>(existing?.direction ?? req.direction ?? 'in')
+  const existing: Transfer | undefined = req.id
+    ? data.transfers.find((t) => t.id === req.id)
+    : undefined
+  const [direction, setDirection] = useState<'in' | 'out'>(
+    existing?.direction ?? req.direction ?? 'in',
+  )
   const [personId, setPersonId] = useState<ID>(existing?.personId ?? req.personId ?? '')
   const [amount, setAmount] = useState<Cents>(existing?.amount ?? req.amount ?? 0)
   const [date, setDate] = useState<DateKey>(existing?.date ?? todayKey())
@@ -651,21 +866,35 @@ function TransferForm({ req }: { req: Extract<EntryRequest, { kind: 'transfer' }
 
   const summary = personId ? personSummary(data, personId, agenda.focus, index) : null
   const owed = summary ? (direction === 'in' ? summary.balance : -summary.balance) : 0
-  const excess = !existing && direction === 'in' && amount > Math.max(0, owed) ? amount - Math.max(0, owed) : 0
+  const excess =
+    !existing && direction === 'in' && amount > Math.max(0, owed) ? amount - Math.max(0, owed) : 0
   const person = personId ? index.personById.get(personId) : undefined
 
   const submit = async () => {
-    if (!personId) return setError(direction === 'in' ? 'Escolha quem te pagou.' : 'Escolha para quem você pagou.')
+    if (!personId)
+      return setError(
+        direction === 'in' ? 'Escolha quem te pagou.' : 'Escolha para quem você pagou.',
+      )
     if (amount <= 0) return setError('Digite o valor.')
-    await saveTransfer({ id: existing?.id, personId, direction, amount, date, note: note.trim() }, excessIsProfit ? excess : 0)
+    await saveTransfer(
+      { id: existing?.id, personId, direction, amount, date, note: note.trim() },
+      excessIsProfit ? excess : 0,
+    )
     closeEntry()
-    toast(direction === 'in' ? `Recebimento de ${person?.name} registrado` : `Pagamento para ${person?.name} registrado`)
+    toast(
+      direction === 'in'
+        ? `Recebimento de ${person?.name} registrado`
+        : `Pagamento para ${person?.name} registrado`,
+    )
   }
   const remove = async () => {
     if (!existing) return
     await deleteTransfer(existing.id)
     closeEntry()
-    toast('Acerto apagado', { label: 'Desfazer', run: () => void restore('transfers', existing.id) })
+    toast('Acerto apagado', {
+      label: 'Desfazer',
+      run: () => void restore('transfers', existing.id),
+    })
   }
 
   return (
@@ -675,65 +904,88 @@ function TransferForm({ req }: { req: Extract<EntryRequest, { kind: 'transfer' }
         void submit()
       }}
     >
-      <Segmented<'in' | 'out'>
-        className="mb-4"
-        label="Direção"
-        value={direction}
-        onChange={setDirection}
-        options={[
-          { value: 'in', label: 'Recebi de alguém' },
-          { value: 'out', label: 'Paguei alguém' },
-        ]}
-      />
-      <MoneyInput hero value={amount} onChange={setAmount} autoFocus={!existing && !req.amount} ariaLabel="Valor" />
-      {summary && (
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {owed > 0 ? (
-            amount !== owed && (
-              <Chip onClick={() => setAmount(owed)} className="h-9">
-                {direction === 'in' ? 'Tudo que deve' : 'Tudo que você deve'}: <b className="num">{brl(owed)}</b>
-              </Chip>
-            )
-          ) : (
-            <span className="text-label-2 text-[14px]">
-              {direction === 'in' ? `${person?.name} não te deve nada agora.` : `Você não deve nada para ${person?.name}.`}
-            </span>
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          <Segmented<'in' | 'out'>
+            className="mb-4"
+            label="Direção"
+            value={direction}
+            onChange={setDirection}
+            options={[
+              { value: 'in', label: 'Recebi de alguém' },
+              { value: 'out', label: 'Paguei alguém' },
+            ]}
+          />
+          <MoneyInput
+            hero
+            value={amount}
+            onChange={setAmount}
+            autoFocus={!existing && !req.amount}
+            ariaLabel="Valor"
+          />
+          {summary && (
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {owed > 0 ? (
+                amount !== owed && (
+                  <Chip onClick={() => setAmount(owed)} className="h-9">
+                    {direction === 'in' ? 'Tudo que deve' : 'Tudo que você deve'}:{' '}
+                    <b className="num">{brl(owed)}</b>
+                  </Chip>
+                )
+              ) : (
+                <span className="text-label-2 text-[14px]">
+                  {direction === 'in'
+                    ? `${person?.name} não te deve nada agora.`
+                    : `Você não deve nada para ${person?.name}.`}
+                </span>
+              )}
+            </div>
           )}
         </div>
-      )}
+        <div className="min-w-0 lg:pt-2">
+          <p className="text-label-2 mt-6 mb-2 text-[13px] lg:mt-0">
+            {direction === 'in' ? 'Quem te pagou' : 'Para quem'}
+          </p>
+          <PeoplePicker
+            selected={personId ? [personId] : []}
+            onToggle={(id) => setPersonId(id === personId ? '' : id)}
+          />
 
-      <p className="text-label-2 mt-6 mb-2 text-[13px]">{direction === 'in' ? 'Quem te pagou' : 'Para quem'}</p>
-      <PeoplePicker selected={personId ? [personId] : []} onToggle={(id) => setPersonId(id === personId ? '' : id)} />
+          {excess > 0 && personId && (
+            <div className="bg-surface-2 mt-4 rounded-2xl px-4 py-1">
+              <Switch
+                checked={excessIsProfit}
+                onChange={setExcessIsProfit}
+                label={`Os ${brl(excess)} a mais são lucro meu`}
+                hint={
+                  excessIsProfit
+                    ? 'Vai para Entradas como “Excedente”.'
+                    : `Fica de crédito para ${person?.name} nos próximos ciclos.`
+                }
+              />
+            </div>
+          )}
 
-      {excess > 0 && personId && (
-        <div className="bg-surface-2 mt-4 rounded-2xl px-4 py-1">
-          <Switch
-            checked={excessIsProfit}
-            onChange={setExcessIsProfit}
-            label={`Os ${brl(excess)} a mais são lucro meu`}
-            hint={excessIsProfit ? 'Vai para Entradas como “Excedente”.' : `Fica de crédito para ${person?.name} nos próximos ciclos.`}
+          <Options>
+            <DateRow label="Data" value={date} onChange={setDate} />
+            <label className="flex min-h-12 items-center gap-3 px-4">
+              <span className="text-[16px]">Observação</span>
+              <input
+                className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent py-3 text-right text-[16px] outline-none"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Pix, dinheiro…"
+              />
+            </label>
+          </Options>
+          <FormFooter
+            editing={!!existing}
+            saveLabel={direction === 'in' ? 'Registrar recebimento' : 'Registrar pagamento'}
+            onDelete={() => void remove()}
+            error={error}
           />
         </div>
-      )}
-
-      <Options>
-        <DateRow label="Data" value={date} onChange={setDate} />
-        <label className="flex min-h-12 items-center gap-3 px-4">
-          <span className="text-[16px]">Observação</span>
-          <input
-            className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent py-3 text-right text-[16px] outline-none"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Pix, dinheiro…"
-          />
-        </label>
-      </Options>
-      <FormFooter
-        editing={!!existing}
-        saveLabel={direction === 'in' ? 'Registrar recebimento' : 'Registrar pagamento'}
-        onDelete={() => void remove()}
-        error={error}
-      />
+      </div>
     </form>
   )
 }

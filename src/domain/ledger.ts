@@ -15,7 +15,7 @@ import {
   type IncomeOccurrence,
   type Occurrence,
 } from './schedule'
-import type { AppData, Card, ID, Person, Transfer } from './types'
+import type { AppData, Card, Expense, ID, Person, Transfer } from './types'
 
 /* ------------------------------------------------------------------ */
 /* Índices                                                              */
@@ -37,6 +37,30 @@ export function buildIndex(data: AppData): Index {
 export function cardOwnerOf(o: Occurrence, idx: Index): ID | null {
   if (o.expense.method !== 'credit' || !o.expense.cardId) return null
   return idx.cardById.get(o.expense.cardId)?.ownerId ?? null
+}
+
+/**
+ * As outras pessoas da compra acertam direto com o dono do cartão?
+ * Sem escolha salva: sim quando a compra é toda de outras pessoas (você não tem parte nela).
+ */
+export function othersPayOwnerOf(e: Expense): boolean {
+  if (typeof e.othersPayOwner === 'boolean') return e.othersPayOwner
+  return e.splits.length > 0 && sumCents(e.splits.map((s) => s.amount)) >= e.amount
+}
+
+/** Compra no cartão de outra pessoa em que os outros acertam direto com o dono do cartão. */
+export function paysOwnerDirect(o: Occurrence, idx: Index): boolean {
+  return cardOwnerOf(o, idx) !== null && othersPayOwnerOf(o.expense)
+}
+
+/** Partes de outras pessoas que voltam para mim (fica de fora quem paga direto ao dono do cartão). */
+export function sharesOwedToMe(o: Occurrence, idx: Index): Cents {
+  return paysOwnerDirect(o, idx) ? 0 : sumCents(o.shares.map((s) => s.amount))
+}
+
+/** Numa compra no cartão de outra pessoa: quanto disso eu acerto com o dono do cartão. */
+export function owedToOwner(o: Occurrence): Cents {
+  return othersPayOwnerOf(o.expense) ? o.mine : o.amount
 }
 
 /** Todas as cobranças até `until`. */
@@ -73,8 +97,11 @@ export interface PersonLine {
  *  - a parte de cada pessoa ela deve a mim;
  *  - se a compra foi no cartão de alguém, eu devo o valor TOTAL ao dono do cartão.
  * (Se a dona do cartão também tem parte na compra, as duas coisas se compensam sozinhas.)
+ * Exceção: no cartão de alguém com `othersPayOwner`, cada um acerta a própria parte direto
+ * com o dono — eu devo só a minha parte e ninguém me deve nada por essa compra.
  */
 export function personValue(o: Occurrence, personId: ID, idx: Index): Cents {
+  if (paysOwnerDirect(o, idx)) return cardOwnerOf(o, idx) === personId ? -o.mine : 0
   let v = 0
   for (const s of o.shares) if (s.personId === personId) v += s.amount
   if (cardOwnerOf(o, idx) === personId) v -= o.amount
@@ -385,11 +412,11 @@ export function monthSummary(data: AppData, month: MonthKey): MonthSummary {
   let direct = 0
   for (const o of occurrences) {
     if (o.expense.method === 'credit') {
-      if (cardOwnerOf(o, idx) !== null) thirdParty += o.amount
+      if (cardOwnerOf(o, idx) !== null) thirdParty += paysOwnerDirect(o, idx) ? o.mine : o.amount
     } else direct += o.amount
   }
   const invTotal = sumCents(invoices.map((i) => i.total))
-  const othersInMonth = sumCents(occurrences.flatMap((o) => o.shares.map((s) => s.amount)))
+  const othersInMonth = sumCents(occurrences.map((o) => sharesOwedToMe(o, idx)))
 
   return {
     month,
@@ -413,6 +440,7 @@ export function projection(
   from: MonthKey,
   months = 6,
 ): { month: MonthKey; mine: Cents; others: Cents; income: Cents }[] {
+  const idx = buildIndex(data)
   const until = addMonths(from, months - 1)
   const occ = allOccurrences(data, until, from)
   const inc = data.incomes.flatMap((i) => incomeOccurrences(i, from, until))
@@ -422,7 +450,7 @@ export function projection(
     return {
       month: m,
       mine: sumCents(list.map((o) => o.mine)),
-      others: sumCents(list.flatMap((o) => o.shares.map((s) => s.amount))),
+      others: sumCents(list.map((o) => sharesOwedToMe(o, idx))),
       income: sumCents(inc.filter((x) => x.month === m).map((x) => x.amount)),
     }
   })

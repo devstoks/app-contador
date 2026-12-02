@@ -29,7 +29,8 @@ interface Step {
   /** Onde fica o botão que a pessoa deve tocar (atributo data-tour). */
   target?: string
   route?: string
-  done?: (d: AppData) => boolean
+  /** Quantas coisas do tipo que o passo pede já existem (avança quando aumenta). */
+  count?: (d: AppData) => number
   cta?: string
 }
 
@@ -46,7 +47,7 @@ const STEPS: Step[] = [
     target: 'add-card',
     title: 'Adicione seu cartão',
     text: 'Toque aqui e cadastre o cartão que você mais usa. O dia que a fatura fecha e o dia que vence estão no app do seu banco.',
-    done: (d) => d.cards.length > 0,
+    count: (d) => d.cards.length,
   },
   {
     id: 'person',
@@ -54,14 +55,14 @@ const STEPS: Step[] = [
     target: 'add-person',
     title: 'Quem usa seu cartão?',
     text: 'Toque aqui e cadastre alguém que usa seu cartão, ou que te empresta o dela. Pode ser a mãe, um amigo…',
-    done: (d) => d.people.length > 0,
+    count: (d) => d.people.length,
   },
   {
     id: 'expense',
     target: 'new-entry',
     title: 'Lance um gasto',
     text: 'Toque aqui para lançar uma compra. Escolha o cartão e de quem é: se for da pessoa, ela passa a te dever.',
-    done: (d) => d.expenses.length > 0,
+    count: (d) => d.expenses.length,
   },
   {
     id: 'done',
@@ -74,7 +75,8 @@ const STEPS: Step[] = [
 ]
 
 /** Os passos em que a pessoa precisa fazer algo (para o "Passo 1 de 3"). */
-const ACTION_STEPS = STEPS.filter((s) => s.done)
+const ACTION_STEPS = STEPS.filter((s) => s.count)
+const ROUTE_NAMES: Record<string, string> = { '/faturas': 'Faturas', '/pessoas': 'Pessoas', '/': 'Início' }
 
 interface TourCtx {
   step: StepId | null
@@ -113,8 +115,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
     return typeof s === 'number' ? s : null
   })
   const step = index === null ? null : (STEPS[index] ?? null)
-  // como estava quando o passo começou (para só avançar quando a pessoa criar algo agora)
-  const [baseline, setBaseline] = useState(false)
+  // quantos já existiam quando o passo começou: só avança quando a pessoa criar mais um agora
+  // (assim dá para refazer o tutorial numa conta que já tem dados)
+  const [baseline, setBaseline] = useState(0)
 
   const go = useCallback(
     (i: number | null) => {
@@ -126,7 +129,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       save(owner, i)
       setIndex(i)
       const s = STEPS[i]!
-      setBaseline(s.done ? s.done(data) : false)
+      setBaseline(s.count ? s.count(data) : 0)
       if (s.route) navigate(s.route)
     },
     [owner, data, navigate],
@@ -150,8 +153,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   // avança quando a pessoa cria o que o passo pede
   useEffect(() => {
-    if (!step?.done || baseline) return
-    if (step.done(data)) {
+    if (!step?.count) return
+    if (step.count(data) > baseline) {
       const t = setTimeout(() => {
         toast(
           step.id === 'card'
@@ -182,7 +185,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         <Coach
           key={step.id}
           step={step}
-          already={!!step.done && baseline}
+          already={!!step.count && baseline > 0}
           onNext={() => go(index + 1)}
           onSkip={() => go(null)}
         />
@@ -216,6 +219,7 @@ function Coach({
   onSkip: () => void
 }) {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [rect, setRect] = useState<DOMRect | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [vw, setVw] = useState(() => window.innerWidth)
@@ -224,7 +228,7 @@ function Coach({
   // acompanha o lugar do botão (rolagem, mudança de tela, janela)
   useEffect(() => {
     let raf = 0
-    let last = ''
+    let last = 'inicio'
     const loop = () => {
       const open = !!document.querySelector('dialog[open]')
       setSheetOpen((o) => (o === open ? o : open))
@@ -261,9 +265,10 @@ function Coach({
   return (
     <div className="pointer-events-none fixed inset-0 z-[60]" aria-live="polite">
       {centered ? (
-        <div className="anim-page absolute inset-0 bg-black/60" />
+        <div key="dim" className="anim-page absolute inset-0 bg-black/60" />
       ) : (
         <div
+          key="spot"
           className="absolute rounded-2xl transition-all duration-300 ease-out"
           style={{
             left: rect.left - pad,
@@ -309,9 +314,13 @@ function Coach({
             <Button variant="primary" size="sm" onClick={onNext}>
               {step.cta}
             </Button>
+          ) : !rect && step.route && pathname !== step.route ? (
+            <Button variant="primary" size="sm" onClick={() => navigate(step.route!)}>
+              Ir para {ROUTE_NAMES[step.route] ?? 'lá'}
+            </Button>
           ) : already ? (
             <Button variant="primary" size="sm" onClick={onNext}>
-              <Check size={15} aria-hidden /> Já fiz, próximo
+              <Check size={15} aria-hidden /> Já tenho, próximo
             </Button>
           ) : (
             <span className="text-label-3 text-[13px]">{rect ? 'toque no destaque' : 'procurando…'}</span>

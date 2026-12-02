@@ -6,6 +6,7 @@ import { backupFileName, createBackup, importBackup } from '@/db/backup'
 import { eraseEverything, saveSettings } from '@/db/repo'
 import { syncNow, useSyncState } from '@/sync/sync'
 import { BackLink, Group, GroupRow, Switch } from '@/components/ui'
+import { useTour } from '@/tour/Tour'
 
 function ago(ts: number | null): string {
   if (!ts) return 'nunca'
@@ -22,6 +23,7 @@ export default function Settings() {
   const auth = useAuth()
   const sync = useSyncState()
   const { canInstall, install } = useInstallPrompt()
+  const tour = useTour()
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmErase, setConfirmErase] = useState(false)
   const [bioError, setBioError] = useState('')
@@ -156,6 +158,12 @@ export default function Settings() {
           className="hidden"
           onChange={(e) => void doImport(e.target.files?.[0])}
         />
+      </Group>
+
+      <Group title="Ajuda" footer="Mostra os passos de novo. O que você criar durante o tutorial fica salvo normalmente.">
+        <GroupRow onClick={tour.start} chevron>
+          Ver o tutorial
+        </GroupRow>
       </Group>
 
       {(canInstall || !isStandalone()) && (

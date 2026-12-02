@@ -1,16 +1,33 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ArrowDown, ArrowDownLeft, ArrowUp, ArrowUpRight, Check, Lightbulb, Plus } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowDownLeft,
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  Lightbulb,
+  Plus,
+} from 'lucide-react'
 import { useStore } from '@/app/store'
 import { history, monthSummary } from '@/domain/ledger'
 import { installmentText } from '@/domain/schedule'
 import { METHOD_LABEL } from '@/domain/types'
 import { brl } from '@/lib/money'
-import { addMonths, dateShort, isValidMonth, monthDiff, monthName, monthOf, monthTitle, type MonthKey } from '@/lib/dates'
-import { Page, PaperTitle, TopBar } from '@/components/Shell'
+import {
+  addMonths,
+  dateShort,
+  isValidMonth,
+  monthDiff,
+  monthName,
+  monthOf,
+  monthTitle,
+  type MonthKey,
+} from '@/lib/dates'
+import { Page, PaperTitle } from '@/components/Shell'
 import { CycleBars } from '@/components/charts'
 import { CategoryIcon } from '@/components/icons'
-import { BigAmount, Empty, Meter, Row, RowIcon, cx } from '@/components/ui'
+import { BackLink, BigAmount, Empty, Meter, Row, RowIcon, cx } from '@/components/ui'
 
 type Filter = 'gastos' | 'entradas' | 'acertos'
 
@@ -45,8 +62,12 @@ export default function Spending() {
 
   const header = (
     <>
-      <TopBar />
-      <h1 className="mt-3 text-[34px] leading-[41px] font-bold tracking-[-0.6px]">Gastos</h1>
+      <div className="lg:hidden">
+        <BackLink to="/eu" label="Minha parte" />
+      </div>
+      <h1 className="mt-1 text-[34px] leading-[41px] font-bold tracking-[-0.6px] lg:mt-0">
+        Gastos
+      </h1>
       <div className="scroll-x -mx-5 mt-3 flex gap-2 px-5">
         {pills.map((m) => (
           <button
@@ -56,7 +77,9 @@ export default function Spending() {
             onClick={() => setMonth(m)}
             className={cx(
               'h-9 shrink-0 rounded-full px-4 text-[15px] font-semibold transition',
-              m === month ? 'bg-lime text-on-lime' : 'bg-surface text-[#D1D1D6] active:bg-surface-2',
+              m === month
+                ? 'bg-lime text-on-lime'
+                : 'bg-surface text-[#D1D1D6] active:bg-surface-2',
             )}
           >
             {monthTitle(m)}
@@ -98,7 +121,9 @@ export default function Spending() {
           </span>
           <span className="min-w-0">
             <span className="text-label-2 block text-[12px]">Entradas</span>
-            <span className="num block text-[16px] font-bold whitespace-nowrap">{brl(s.income)}</span>
+            <span className="num block text-[16px] font-bold whitespace-nowrap">
+              {brl(s.income)}
+            </span>
           </span>
         </button>
         <div className="bg-surface flex h-[68px] items-center gap-2.5 rounded-[18px] px-3">
@@ -106,8 +131,12 @@ export default function Spending() {
             <ArrowUpRight size={18} strokeWidth={2.4} aria-hidden />
           </span>
           <span className="min-w-0">
-            <span className="text-label-2 block text-[12px]">{balance >= 0 ? 'Sobrou' : 'Faltou'}</span>
-            <span className="num block text-[16px] font-bold whitespace-nowrap">{brl(Math.abs(balance))}</span>
+            <span className="text-label-2 block text-[12px]">
+              {balance >= 0 ? 'Sobrou' : 'Faltou'}
+            </span>
+            <span className="num block text-[16px] font-bold whitespace-nowrap">
+              {brl(Math.abs(balance))}
+            </span>
           </span>
         </div>
       </div>
@@ -120,14 +149,17 @@ export default function Spending() {
         <div className="bg-lavender-fill mb-4 flex min-h-12 items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-[15px]">
           <Lightbulb size={18} className="text-lavender-ink shrink-0" aria-hidden />
           <span>
-            {top.category} foi <b className="font-semibold">{Math.round((top.amount / s.myCost) * 100)}%</b> dos seus
+            {top.category} foi{' '}
+            <b className="font-semibold">{Math.round((top.amount / s.myCost) * 100)}%</b> dos seus
             gastos
           </span>
         </div>
       )}
 
       <PaperTitle>Por categoria</PaperTitle>
-      {s.byCategory.length === 0 && <p className="text-ink-2 py-3 text-[15px]">Nenhum gasto seu neste ciclo.</p>}
+      {s.byCategory.length === 0 && (
+        <p className="text-ink-2 py-3 text-[15px]">Nenhum gasto seu neste ciclo.</p>
+      )}
       {cats.map((c, i) => (
         <Row
           key={c.category}
@@ -168,7 +200,11 @@ export default function Spending() {
           <Plus size={16} aria-hidden /> Entrada
         </button>
       </div>
-      <div role="radiogroup" aria-label="Tipo" className="bg-fill mt-2 mb-1 grid grid-cols-3 gap-0.5 rounded-[10px] p-[3px]">
+      <div
+        role="radiogroup"
+        aria-label="Tipo"
+        className="bg-fill mt-2 mb-1 grid grid-cols-3 gap-0.5 rounded-[10px] p-[3px]"
+      >
         {(
           [
             ['gastos', `Gastos ${occ.length || ''}`],
@@ -217,7 +253,10 @@ export default function Spending() {
                     <span className="text-ink-2">
                       {o.mine > 0
                         ? `sua parte ${brl(o.mine)}`
-                        : `de ${o.shares.map((x) => index.personById.get(x.personId)?.name).filter(Boolean).join(', ')}`}
+                        : `de ${o.shares
+                            .map((x) => index.personById.get(x.personId)?.name)
+                            .filter(Boolean)
+                            .join(', ')}`}
                     </span>
                   ) : undefined
                 }
@@ -241,13 +280,18 @@ export default function Spending() {
                 </RowIcon>
               }
               title={x.income.description}
-              subtitle={[x.income.category, x.income.recurring ? 'todo mês' : dateShort(x.income.date)].join(', ')}
+              subtitle={[
+                x.income.category,
+                x.income.recurring ? 'todo mês' : dateShort(x.income.date),
+              ].join(', ')}
               trailing={<span className="text-green-ink">+ {brl(x.amount)}</span>}
               last={i === incomes.length - 1}
             />
           ))
         ) : (
-          <Empty title="Nenhuma entrada neste ciclo">Freelas, salário, vendas: toque em “Entrada”.</Empty>
+          <Empty title="Nenhuma entrada neste ciclo">
+            Freelas, salário, vendas: toque em “Entrada”.
+          </Empty>
         ))}
 
       {filter === 'acertos' &&
@@ -267,7 +311,9 @@ export default function Spending() {
                     {received ? <Check size={20} strokeWidth={2.4} /> : <ArrowUpRight size={20} />}
                   </RowIcon>
                 }
-                title={received ? `${p?.name ?? 'Alguém'} te pagou` : `Você pagou ${p?.name ?? 'alguém'}`}
+                title={
+                  received ? `${p?.name ?? 'Alguém'} te pagou` : `Você pagou ${p?.name ?? 'alguém'}`
+                }
                 subtitle={[dateShort(t.date), t.note].filter(Boolean).join(', ')}
                 trailing={<span className={received ? 'text-green-ink' : ''}>{brl(t.amount)}</span>}
                 last={i === transfers.length - 1}

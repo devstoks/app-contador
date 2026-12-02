@@ -192,6 +192,18 @@ export function agenda(data: AppData, today = todayKey(), idx: Index = buildInde
 /* Situação de uma fatura em palavras                                   */
 /* ------------------------------------------------------------------ */
 
+/** Situação curta de uma fatura, para a faixa de meses. */
+export function invoiceShortStatus(
+  inv: Invoice,
+  upcoming: MonthKey,
+): { text: string; red?: boolean; check?: boolean } {
+  if (inv.status === 'paga') return { text: 'paga', check: true }
+  if (inv.status === 'vencida') return { text: 'atrasada', red: true }
+  if (inv.status === 'fechada') return { text: 'fechada' }
+  if (inv.status === 'vazia') return { text: 'sem compras' }
+  return { text: monthDiff(upcoming, inv.month) > 0 ? 'próxima' : 'aberta' }
+}
+
 export function invoiceStatusText(inv: Invoice, today = todayKey()): {
   text: string
   tone: 'lime' | 'orange' | 'red' | 'neutral' | 'green'

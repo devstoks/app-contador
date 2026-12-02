@@ -6,10 +6,9 @@ import { invoiceFor, monthSummary, personSummary } from '@/domain/ledger'
 import { chargeMessage, whatsappLink } from '@/domain/message'
 import { brl } from '@/lib/money'
 import { addMonths, dateShort, monthName, relativeDays } from '@/lib/dates'
-import { CardSwatch } from '@/components/CardFace'
-import { Sparkline } from '@/components/charts'
+import { CardSwatch, CardTile } from '@/components/CardFace'
 import { InstallCard } from '@/components/InstallCard'
-import { Avatar, BigAmount, Button, Pill, cx, textOn } from '@/components/ui'
+import { Avatar, BigAmount, Button, Pill, cx } from '@/components/ui'
 
 /** Início no computador: painel com o ciclo, os cartões, o que pagar e quem vai te pagar. */
 export default function HomeDesktop() {
@@ -63,41 +62,16 @@ export default function HomeDesktop() {
       <section className="mt-10 grid grid-cols-3 gap-4">
         {myCards.map((card, i) => {
           const month = upcomingMonth(data, card, today)
-          const inv = invoiceFor(data, card, month, today)
-          const st = invoiceStatusText(inv, today)
-          const fg = textOn(card.color)
           const trend = [-5, -4, -3, -2, -1, 0].map((k) => invoiceFor(data, card, addMonths(month, k), today).total)
           return (
-            <Link
+            <CardTile
               key={card.id}
+              invoice={invoiceFor(data, card, month, today)}
+              today={today}
               to={`/faturas/${card.id}?m=${month}`}
-              className="lift anim-rise flex min-h-[196px] flex-col justify-between rounded-[22px] p-5"
-              style={{ background: card.color, color: fg, '--i': i + 2 } as React.CSSProperties}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-[17px] font-bold">{card.name}</span>
-                <span
-                  className="rounded-full px-2.5 py-1 text-[12px] font-semibold"
-                  style={{ background: fg === '#FFFFFF' ? 'rgb(255 255 255 / 0.18)' : 'rgb(10 10 10 / 0.1)' }}
-                >
-                  {st.text}
-                </span>
-              </span>
-              <span>
-                <span className="block text-[13px] opacity-70">Fatura de {monthName(month)}</span>
-                <span className="num block text-[32px] leading-10 font-bold tracking-[-0.8px]">
-                  {brl(inv.open || inv.total).replace(/,\d\d$/, '')}
-                  <span className="text-[20px] opacity-55">{brl(inv.open || inv.total).match(/,\d\d$/)?.[0]}</span>
-                </span>
-              </span>
-              <span className="flex items-end justify-between gap-3">
-                <span className="text-[13px] leading-[18px]">
-                  {inv.dueDate && <span className="block font-semibold">vence {dateShort(inv.dueDate)}</span>}
-                  {inv.others > 0 && <span className="block opacity-70">{brl(inv.others)} de outras pessoas</span>}
-                </span>
-                <Sparkline values={trend} color={fg} />
-              </span>
-            </Link>
+              trend={trend}
+              index={i + 2}
+            />
           )
         })}
         <button

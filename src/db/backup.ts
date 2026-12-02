@@ -49,6 +49,7 @@ export const recordSchemas = {
     endMonth: month.nullable(),
     splits: z.array(z.object({ personId: z.string(), amount: cents })),
     paidInstallments: z.number().int().min(0).default(0),
+    othersPayOwner: z.boolean().optional(),
     note: z.string().default(''),
   }),
   incomes: z.object({
