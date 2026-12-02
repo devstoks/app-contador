@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { isPhoto } from '@/lib/photo'
 import { db, DATA_TABLES, notifyLocalWrite, type DataTable } from './db'
 import { getSettings, saveSettings } from './repo'
+import { sanitizeSettings } from './settings'
 import type { BaseRecord, Settings } from '@/domain/types'
 
 const BACKUP_VERSION = 1
@@ -195,10 +195,13 @@ export async function importBackup(raw: unknown, mode: 'merge' | 'replace'): Pro
   if (backup.settings) {
     const s = backup.settings as Partial<Settings>
     const current = await getSettings()
+    const incoming = sanitizeSettings(s, current)
     await saveSettings({
-      myName: current.myName || (typeof s.myName === 'string' ? s.myName : ''),
-      pixKey: current.pixKey || (typeof s.pixKey === 'string' ? s.pixKey : ''),
-      photo: current.photo || (isPhoto(s.photo) ? s.photo : ''),
+      myName: current.myName || incoming.myName,
+      pixKey: current.pixKey || incoming.pixKey,
+      photo: current.photo || incoming.photo,
+      role: current.role || incoming.role,
+      pixKeys: current.pixKeys.length ? current.pixKeys : incoming.pixKeys,
     })
   }
   return result

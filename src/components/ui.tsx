@@ -29,7 +29,7 @@ type Variant = 'primary' | 'secondary' | 'dark' | 'paper' | 'danger' | 'ghost'
 const variants: Record<Variant, string> = {
   primary: 'bg-lime text-on-lime active:brightness-95',
   secondary: 'bg-surface-2 text-label active:bg-surface-3',
-  dark: 'bg-ink text-white active:opacity-85',
+  dark: 'bg-label text-bg active:opacity-85',
   paper: 'bg-fill text-ink active:bg-paper-sep',
   danger: 'text-red active:bg-red-soft',
   ghost: 'text-lime active:opacity-70',
@@ -120,9 +120,9 @@ export function Chip({
       {...props}
       className={cx(
         'inline-flex h-11 shrink-0 items-center gap-2 rounded-[14px] px-3.5 text-[15px] font-semibold whitespace-nowrap transition',
-        !active && 'bg-surface-2 text-[#D1D1D6] active:bg-surface-3',
+        !active && 'bg-surface-2 text-label-2 active:bg-surface-3',
         active && look === 'ring' && 'bg-surface-2 text-label shadow-[inset_0_0_0_2px_var(--lime)]',
-        active && look === 'fill' && 'text-ink bg-[#F5F5F7]',
+        active && look === 'fill' && 'bg-label text-bg',
         className,
       )}
     >
@@ -161,7 +161,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cx(
             'h-8 truncate rounded-[8px] px-2 text-[14px] font-semibold transition',
-            value === o.value ? 'bg-[#636366] text-label shadow-sm' : 'text-label-2',
+            value === o.value ? 'bg-[var(--seg)] text-label shadow-sm' : 'text-label-2',
           )}
         >
           {o.label}
@@ -359,9 +359,10 @@ export function MonthSelect({
  * O número "conta" até o valor novo (0,6 s, desacelerando no fim).
  * Quem pediu para reduzir animações vê o valor direto.
  */
-export function useCountUp(target: number, ms = 600): number {
-  const [shown, setShown] = useState(target)
-  const from = useRef(target)
+export function useCountUp(target: number, ms = 700): number {
+  // na primeira vez conta a partir do zero (os números "sobem" quando a tela abre)
+  const [shown, setShown] = useState(0)
+  const from = useRef(0)
   useEffect(() => {
     const start = from.current
     if (start === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -486,8 +487,8 @@ export function Pill({
   }
   const light: Record<PillTone, string> = {
     lime: 'bg-green-fill text-green-ink',
-    orange: 'bg-[#FFF1DD] text-orange-ink',
-    red: 'bg-[#FDE7E7] text-red-ink',
+    orange: 'bg-orange-soft text-orange-ink',
+    red: 'bg-red-soft text-red-ink',
     neutral: 'bg-fill text-ink-2',
     green: 'bg-green-fill text-green-ink',
   }

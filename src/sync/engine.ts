@@ -8,8 +8,8 @@ import {
 } from '@/db/db'
 import { recordSchemas } from '@/db/backup'
 import { getSettings } from '@/db/repo'
-import { DEFAULT_SETTINGS, type BaseRecord } from '@/domain/types'
-import { isPhoto } from '@/lib/photo'
+import type { BaseRecord } from '@/domain/types'
+import { sanitizeSettings } from '@/db/settings'
 
 /** Uma linha da tabela `records` no Supabase. */
 export interface RemoteRecord {
@@ -102,17 +102,9 @@ export async function applyRemote(page: RemoteRecord[]): Promise<number> {
       if (rec.kind === 'settings') {
         const current = await getSettings()
         if (rec.updated_at > current.updatedAt && rec.data && typeof rec.data === 'object') {
-          const d = rec.data as Record<string, unknown>
           await db.meta.put({
             key: 'settings',
-            value: {
-              ...DEFAULT_SETTINGS,
-              ...current,
-              myName: typeof d.myName === 'string' ? d.myName : current.myName,
-              pixKey: typeof d.pixKey === 'string' ? d.pixKey : current.pixKey,
-              photo: d.photo === '' || isPhoto(d.photo) ? (d.photo as string) : current.photo,
-              updatedAt: rec.updated_at,
-            },
+            value: { ...sanitizeSettings(rec.data, current), updatedAt: rec.updated_at },
           })
           applied++
         }

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   createContext,
   useCallback,
   useContext,
@@ -9,6 +10,7 @@ import {
 } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getSettings, readAll } from '@/db/repo'
+import { applyTheme } from './theme'
 import type { Cents } from '@/lib/money'
 import { todayKey, type DateKey } from '@/lib/dates'
 import { buildIndex, type Index } from '@/domain/ledger'
@@ -58,6 +60,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const live = useLiveQuery(readAll, [])
   const settingsLive = useLiveQuery(getSettings, [])
   const settings = settingsLive ?? DEFAULT_SETTINGS
+  // tema escolhido em Perfil (vale para todos os aparelhos da conta)
+  useEffect(() => {
+    if (settingsLive) applyTheme(settingsLive.theme)
+  }, [settingsLive])
   const data = live ?? EMPTY
   const index = useMemo(() => buildIndex(data), [data])
   // a data muda quando o app fica aberto de um dia para o outro

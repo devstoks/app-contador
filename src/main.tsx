@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import '@/app/install'
 import App from './App'
+import { applyTheme, savedTheme } from '@/app/theme'
+
+// abre já no tema certo (antes de carregar a conta)
+applyTheme(savedTheme())
 
 // Pede ao navegador para não apagar os dados quando faltar espaço.
 void navigator.storage?.persist?.()

@@ -53,9 +53,6 @@ export default function People() {
     <>
       <div className="flex h-12 items-center justify-between">
         <h1 className="text-[34px] leading-[41px] font-bold tracking-[-0.6px]">Pessoas</h1>
-        <IconButton label="Adicionar pessoa" data-tour="add-person" onClick={() => setAdding(true)}>
-          <Plus size={22} />
-        </IconButton>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2.5">
         <div className="bg-lime text-on-lime flex min-h-[92px] flex-col justify-between rounded-[22px] p-4">
@@ -83,14 +80,7 @@ export default function People() {
   return (
     <Page header={header}>
       {ready && list.length === 0 && (
-        <Empty
-          title="Ninguém por aqui ainda"
-          action={
-            <Button variant="dark" onClick={() => setAdding(true)}>
-              Adicionar pessoa
-            </Button>
-          }
-        >
+        <Empty title="Ninguém por aqui ainda">
           Cadastre quem usa seu cartão e quem te empresta o cartão.
         </Empty>
       )}
@@ -142,6 +132,14 @@ export default function People() {
           ))}
         </>
       )}
+      <button
+        type="button"
+        data-tour="add-person"
+        onClick={() => setAdding(true)}
+        className="border-paper-sep text-ink-2 hover:text-ink mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed text-[15px] font-semibold transition-colors"
+      >
+        <Plus size={18} strokeWidth={2.4} aria-hidden /> Adicionar pessoa
+      </button>
       <PersonSheet person={adding ? 'new' : null} onClose={() => setAdding(false)} />
     </Page>
   )
@@ -301,11 +299,11 @@ export function PersonDetail() {
   return (
     <Page header={header}>
       {s.overdue > 0 && (
-        <div className="mb-3 rounded-2xl bg-[#FDE7E7] px-4 py-3">
+        <div className="bg-red-soft mb-3 rounded-2xl px-4 py-3">
           <p className="text-red-ink text-[15px] font-semibold">
             {brl(s.overdue)} de ciclos anteriores
           </p>
-          <p className="text-[13px] text-[#8A1F1F]">
+          <p className="text-red-ink text-[13px]">
             Ainda em aberto, já está somado no que {first} te deve.
           </p>
         </div>
@@ -560,7 +558,7 @@ function PersonForm({ person, onClose }: { person?: Person; onClose: () => void 
         toast(person ? 'Pessoa atualizada' : `${saved.name} adicionada`)
       }}
     >
-      <TourHint step="person">
+      <TourHint step="pessoa">
         Escreva o nome. O celular é opcional: serve para mandar a cobrança pelo WhatsApp depois.
       </TourHint>
       <div className="flex justify-center">

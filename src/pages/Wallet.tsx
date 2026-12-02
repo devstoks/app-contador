@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Minus, PiggyBank, Plus } from 'lucide-react'
 import { useStore } from '@/app/store'
 import { currentInvoiceMonth } from '@/domain/agenda'
@@ -23,7 +23,6 @@ import {
   cx,
   textOn,
 } from '@/components/ui'
-import { MeTabs } from '@/components/MeTabs'
 
 type Action =
   { kind: 'new' } | { kind: 'edit'; view: BoxView } | { kind: 'in' | 'out'; view: BoxView }
@@ -32,6 +31,15 @@ type Action =
 export default function Wallet() {
   const { data, today, index } = useStore()
   const [action, setAction] = useState<Action | null>(null)
+  const [params, setParams] = useSearchParams()
+  // atalho "Guardar" do Início: abre direto (ou cria o primeiro cofrinho)
+  useEffect(() => {
+    if (params.get('acao') !== 'guardar') return
+    const first = boxViews(data)[0]
+    setParams({}, { replace: true })
+    const t = setTimeout(() => setAction(first ? { kind: 'in', view: first } : { kind: 'new' }), 0)
+    return () => clearTimeout(t)
+  }, [params, setParams, data])
   const boxes = boxViews(data)
   const cash = sumCents(boxes.map((b) => b.balance))
 
@@ -51,7 +59,6 @@ export default function Wallet() {
   const header = (
     <>
       <TopBar />
-      <MeTabs />
       <h1 className="mt-3 text-[34px] leading-[41px] font-bold tracking-[-0.6px] lg:mt-0">
         Carteira
       </h1>
@@ -120,6 +127,7 @@ export default function Wallet() {
           <button
             type="button"
             onClick={() => setAction({ kind: 'new' })}
+            data-tour="add-box"
             className="text-link flex items-center gap-1 text-[15px] font-semibold"
           >
             <Plus size={16} aria-hidden /> Cofrinho
@@ -530,7 +538,7 @@ function MoveForm({
               onClick={() => setBoxId(b.box.id)}
               className={cx(
                 'flex h-10 items-center gap-2 rounded-full px-3 text-[15px] font-semibold',
-                boxId === b.box.id ? 'text-ink bg-[#F5F5F7]' : 'bg-surface-2 text-label-2',
+                boxId === b.box.id ? 'bg-label text-bg' : 'bg-surface-2 text-label-2',
               )}
             >
               <span

@@ -71,7 +71,21 @@ export default defineConfig({
     }),
   ],
   // o cliente do Supabase deixa o pacote principal maior; o app fica guardado offline mesmo assim
-  build: { chunkSizeWarningLimit: 700 },
+  build: {
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
+      output: {
+        // bibliotecas grandes em arquivos separados (o navegador guarda e só baixa de novo quando mudam)
+        advancedChunks: {
+          groups: [
+            { name: 'motion', test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

@@ -77,9 +77,7 @@ export default function Spending() {
             onClick={() => setMonth(m)}
             className={cx(
               'h-9 shrink-0 rounded-full px-4 text-[15px] font-semibold transition',
-              m === month
-                ? 'bg-lime text-on-lime'
-                : 'bg-surface text-[#D1D1D6] active:bg-surface-2',
+              m === month ? 'bg-lime text-on-lime' : 'bg-surface text-label-2 active:bg-surface-2',
             )}
           >
             {monthTitle(m)}
@@ -220,7 +218,7 @@ export default function Spending() {
             onClick={() => setFilter(v)}
             className={cx(
               'h-8 rounded-[8px] text-[14px] font-semibold transition',
-              filter === v ? 'text-ink bg-white shadow-sm' : 'text-ink-2',
+              filter === v ? 'bg-label text-bg shadow-sm' : 'text-ink-2',
             )}
           >
             {label.trim()}

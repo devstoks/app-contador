@@ -4,197 +4,261 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { Check, Sparkles } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Check, Sparkles, X } from 'lucide-react'
 import { useStore } from '@/app/store'
 import { useAuth } from '@/auth/AuthGate'
 import { useSyncState } from '@/sync/sync'
-import type { AppData } from '@/domain/types'
+import { saveSettings } from '@/db/repo'
+import type { AppData, Card, Settings } from '@/domain/types'
 import { Button, cx } from '@/components/ui'
 
 /*
-  Tutorial da primeira vez: a pessoa faz de verdade (cadastra o cartão, alguém, o primeiro gasto)
-  e o app vai mostrando onde tocar. Cada passo avança sozinho quando a coisa é criada.
+  Tutorial (versão 3): aparece uma vez para todo mundo, inclusive quem já usava o app.
+  Cada passo leva até a tela certa, acende onde tocar e só avança quando a pessoa faz.
+  O que já estiver preenchido é pulado sozinho.
 */
 
-type StepId = 'welcome' | 'card' | 'person' | 'expense' | 'done'
+export const TOUR_VERSION = 3
 
-interface Step {
-  id: StepId
-  title: string
-  text: string
-  /** Onde fica o botão que a pessoa deve tocar (atributo data-tour). */
-  target?: string
-  route?: string
-  /** Quantas coisas do tipo que o passo pede já existem (avança quando aumenta). */
-  count?: (d: AppData) => number
-  cta?: string
+export type StepId = 'foto' | 'cargo' | 'pix' | 'cartao' | 'pessoa' | 'gasto' | 'cofrinho'
+
+interface Ctx {
+  data: AppData
+  settings: Settings
 }
 
-const STEPS: Step[] = [
+interface StepDef {
+  id: StepId
+  label: string
+  title: string
+  text: string
+  route: (c: Ctx) => string
+  target: (c: Ctx) => string
+  done: (c: Ctx) => boolean
+  doneToast: string
+}
+
+/** Cartão seu sem limite, fechamento ou vencimento (o tutorial pede para completar). */
+function incompleteCard(d: AppData): Card | undefined {
+  return d.cards.find(
+    (c) => c.ownerId === null && !c.archived && (!c.limit || !c.closingDay || !c.dueDay),
+  )
+}
+const cardComplete = (d: AppData) =>
+  d.cards.some((c) => c.ownerId === null && !c.archived && c.limit && c.closingDay && c.dueDay)
+
+export const STEPS: StepDef[] = [
   {
-    id: 'welcome',
-    title: 'Vamos montar seu Contador',
-    text: 'São 3 passos rápidos: o seu cartão, quem usa ele e o primeiro gasto. Você faz e eu vou mostrando onde tocar.',
-    cta: 'Começar',
+    id: 'foto',
+    label: 'Foto de perfil',
+    title: 'Coloque sua foto',
+    text: 'Toque no círculo e escolha uma foto. Ela aparece no Início e nas cobranças que você manda.',
+    route: () => '/perfil',
+    target: () => 'profile-photo',
+    done: (c) => !!c.settings.photo,
+    doneToast: 'Foto salva!',
   },
   {
-    id: 'card',
-    route: '/faturas',
-    target: 'add-card',
-    title: 'Adicione seu cartão',
-    text: 'Toque aqui e cadastre o cartão que você mais usa. O dia que a fatura fecha e o dia que vence estão no app do seu banco.',
-    count: (d) => d.cards.length,
+    id: 'cargo',
+    label: 'Cargo',
+    title: 'O que você faz?',
+    text: 'Toque em Cargo e escreva sua função. Se você trabalha, ela fica junto do seu salário em Minha parte.',
+    route: () => '/perfil',
+    target: () => 'profile-role',
+    done: (c) => !!c.settings.role.trim(),
+    doneToast: 'Cargo salvo!',
   },
   {
-    id: 'person',
-    route: '/pessoas',
-    target: 'add-person',
+    id: 'pix',
+    label: 'Chaves Pix',
+    title: 'Suas chaves Pix',
+    text: 'Adicione uma chave para cada banco que você usa. Você pode ter várias e escolher a principal: ela vai junto quando você cobra alguém.',
+    route: () => '/perfil',
+    target: () => 'pix-add',
+    done: (c) => c.settings.pixKeys.length > 0 || !!c.settings.pixKey,
+    doneToast: 'Chave Pix salva!',
+  },
+  {
+    id: 'cartao',
+    label: 'Seu cartão completo',
+    title: 'Seu cartão',
+    text: 'Nome e cor para reconhecer rápido. Limite: o app mostra quanto ainda dá para usar. Fecha e vence: com isso cada compra cai na fatura certa.',
+    route: (c) => {
+      const card = incompleteCard(c.data)
+      return card ? `/faturas/${card.id}` : '/faturas'
+    },
+    target: (c) => (incompleteCard(c.data) ? 'card-edit' : 'add-card'),
+    done: (c) => cardComplete(c.data),
+    doneToast: 'Cartão pronto!',
+  },
+  {
+    id: 'pessoa',
+    label: 'Primeira pessoa',
     title: 'Quem usa seu cartão?',
-    text: 'Toque aqui e cadastre alguém que usa seu cartão, ou que te empresta o dela. Pode ser a mãe, um amigo…',
-    count: (d) => d.people.length,
+    text: 'Toque no + e cadastre alguém: mãe, amigo, irmão. O celular é opcional e serve para cobrar no WhatsApp.',
+    route: () => '/pessoas',
+    target: () => 'add-person',
+    done: (c) => c.data.people.length > 0,
+    doneToast: 'Pessoa cadastrada!',
   },
   {
-    id: 'expense',
-    target: 'new-entry',
-    title: 'Lance um gasto',
-    text: 'Toque aqui para lançar uma compra. Escolha o cartão e de quem é: se for da pessoa, ela passa a te dever.',
-    count: (d) => d.expenses.length,
+    id: 'gasto',
+    label: 'Primeiro gasto dividido',
+    title: 'Lance um gasto dividido',
+    text: 'Toque no + para lançar uma compra. Escolha o cartão e, em De quem é o gasto, toque em você e na pessoa. O aviso verde mostra quem passa a dever o quê.',
+    route: () => '/',
+    target: () => 'new-entry',
+    done: (c) => c.data.expenses.some((e) => e.splits.length > 0),
+    doneToast: 'Primeiro gasto dividido lançado!',
   },
   {
-    id: 'done',
-    route: '/',
-    target: 'home-hero',
-    title: 'Pronto, é isso!',
-    text: 'Aqui fica quanto você paga e até quando. Embaixo, cada vencimento e quem vai te pagar. Sempre que comprar, toque em + e pronto.',
-    cta: 'Concluir',
+    id: 'cofrinho',
+    label: 'Primeiro cofrinho',
+    title: 'Crie um cofrinho',
+    text: 'Anote quanto você já tem guardado: caixa, reserva, viagem. Ele soma no Caixa total da Carteira.',
+    route: () => '/carteira',
+    target: () => 'add-box',
+    done: (c) => c.data.savings.length > 0,
+    doneToast: 'Cofrinho criado!',
   },
 ]
 
-/** Os passos em que a pessoa precisa fazer algo (para o "Passo 1 de 3"). */
-const ACTION_STEPS = STEPS.filter((s) => s.count)
-const ROUTE_NAMES: Record<string, string> = {
-  '/faturas': 'Faturas',
-  '/pessoas': 'Pessoas',
-  '/': 'Início',
+export interface StepState {
+  def: StepDef
+  done: boolean
 }
 
 interface TourCtx {
   step: StepId | null
+  steps: StepState[]
+  doneCount: number
+  /** Começa (ou continua) pelo primeiro passo que falta. */
   start: () => void
   stop: () => void
 }
-const Ctx = createContext<TourCtx>({ step: null, start: () => {}, stop: () => {} })
-export const useTour = () => useContext(Ctx)
-
-const keyFor = (id: string) => `contador.tour.${id}`
-function readSaved(id: string): 'done' | number | null {
-  try {
-    const v = localStorage.getItem(keyFor(id))
-    if (v === null) return null
-    return v === 'done' ? 'done' : Number(v) || 0
-  } catch {
-    return 'done'
-  }
-}
-function save(id: string, v: 'done' | number) {
-  try {
-    localStorage.setItem(keyFor(id), String(v))
-  } catch {
-    /* sem armazenamento */
-  }
-}
+const TourContext = createContext<TourCtx>({
+  step: null,
+  steps: [],
+  doneCount: 0,
+  start: () => {},
+  stop: () => {},
+})
+export const useTour = () => useContext(TourContext)
 
 export function TourProvider({ children }: { children: ReactNode }) {
-  const { data, ready, toast } = useStore()
-  const { account, mode } = useAuth()
+  const { data, settings, ready, toast } = useStore()
+  const { mode } = useAuth()
   const sync = useSyncState()
   const navigate = useNavigate()
-  const owner = account?.id ?? 'local'
-  const [index, setIndex] = useState<number | null>(() => {
-    const s = readSaved(owner)
-    return typeof s === 'number' ? s : null
-  })
-  const step = index === null ? null : (STEPS[index] ?? null)
-  // quantos já existiam quando o passo começou: só avança quando a pessoa criar mais um agora
-  // (assim dá para refazer o tutorial numa conta que já tem dados)
-  const [baseline, setBaseline] = useState(0)
+  const ctx = useMemo<Ctx>(() => ({ data, settings }), [data, settings])
+  const steps = useMemo(() => STEPS.map((def) => ({ def, done: def.done(ctx) })), [ctx])
+  const doneCount = steps.filter((s) => s.done).length
 
-  const go = useCallback(
-    (i: number | null) => {
-      if (i === null || i >= STEPS.length) {
-        save(owner, 'done')
-        setIndex(null)
-        return
-      }
-      save(owner, i)
-      setIndex(i)
-      const s = STEPS[i]!
-      setBaseline(s.count ? s.count(data) : 0)
-      if (s.route) navigate(s.route)
+  const [current, setCurrent] = useState<StepId | null>(null)
+  const [finished, setFinished] = useState(false)
+  // passos que a pessoa pulou nesta rodada
+  const skipped = useRef(new Set<StepId>())
+
+  const nextMissing = useCallback(
+    (after?: StepId) => {
+      const from = after ? STEPS.findIndex((s) => s.id === after) + 1 : 0
+      return steps.slice(from).find((s) => !s.done && !skipped.current.has(s.def.id)) ?? null
     },
-    [owner, data, navigate],
+    [steps],
   )
 
-  // começa sozinho na primeira vez: conta vazia (depois da primeira sincronização, para não
-  // mostrar o tutorial a quem já tem dados em outro aparelho)
-  const cloudReady = mode === 'local' || sync.lastSyncAt !== null || sync.status === 'offline'
-  useEffect(() => {
-    if (!ready || !cloudReady || index !== null) return
-    if (readSaved(owner) !== null) return
-    const empty = !data.cards.length && !data.people.length && !data.expenses.length
-    if (!empty) {
-      save(owner, 'done')
+  const goTo = useCallback(
+    (s: StepState | null) => {
+      if (!s) {
+        setCurrent(null)
+        setFinished(true)
+        void saveSettings({ tourSeen: TOUR_VERSION })
+        return
+      }
+      setCurrent(s.def.id)
+      const route = s.def.route(ctx)
+      if (route) navigate(route)
+    },
+    [ctx, navigate],
+  )
+
+  const start = useCallback(() => {
+    skipped.current.clear()
+    setFinished(false)
+    const first = steps.find((s) => !s.done) ?? null
+    if (!first) {
+      toast('Está tudo preenchido!')
       return
     }
-    // um respiro depois de abrir o app, antes de mostrar o tutorial
-    const t = setTimeout(() => go(0), 600)
-    return () => clearTimeout(t)
-  }, [ready, cloudReady, index, owner, data, go])
+    goTo(first)
+  }, [steps, goTo, toast])
 
-  // avança quando a pessoa cria o que o passo pede
+  const stop = useCallback(() => {
+    setCurrent(null)
+    void saveSettings({ tourSeen: TOUR_VERSION })
+  }, [])
+
+  // aparece sozinho uma vez para cada conta (depois das perguntas da primeira vez)
+  const cloudReady = mode === 'local' || sync.lastSyncAt !== null || sync.status === 'offline'
+  const auto = useRef(false)
   useEffect(() => {
-    if (!step?.count) return
-    if (step.count(data) > baseline) {
-      const t = setTimeout(() => {
-        toast(
-          step.id === 'card'
-            ? 'Cartão criado. Agora, quem usa ele?'
-            : step.id === 'person'
-              ? 'Pessoa cadastrada. Falta o primeiro gasto!'
-              : 'Primeiro gasto lançado!',
-        )
-        go(index! + 1)
-      }, 450)
-      return () => clearTimeout(t)
+    if (auto.current || !ready || !cloudReady || !settings.onboarded) return
+    if (settings.tourSeen >= TOUR_VERSION || current) return
+    auto.current = true
+    if (steps.every((s) => s.done)) {
+      void saveSettings({ tourSeen: TOUR_VERSION })
+      return
     }
-  }, [step, data, index, go, toast, baseline])
+    const t = setTimeout(() => {
+      skipped.current.clear()
+      goTo(steps.find((s) => !s.done) ?? null)
+    }, 900)
+    return () => clearTimeout(t)
+  }, [ready, cloudReady, settings.onboarded, settings.tourSeen, current, steps, goTo])
+
+  // avança quando a pessoa faz o que o passo pede
+  const step = current ? (steps.find((s) => s.def.id === current) ?? null) : null
+  useEffect(() => {
+    if (!step?.done) return
+    const t = setTimeout(() => {
+      toast(step.def.doneToast)
+      goTo(nextMissing(step.def.id) ?? nextMissing())
+    }, 500)
+    return () => clearTimeout(t)
+  }, [step, toast, goTo, nextMissing])
 
   const value = useMemo<TourCtx>(
-    () => ({
-      step: step?.id ?? null,
-      start: () => go(0),
-      stop: () => go(null),
-    }),
-    [step, go],
+    () => ({ step: current, steps, doneCount, start, stop }),
+    [current, steps, doneCount, start, stop],
   )
 
   return (
-    <Ctx.Provider value={value}>
+    <TourContext.Provider value={value}>
       {children}
-      {step && index !== null && (
-        <Coach
-          key={step.id}
-          step={step}
-          already={!!step.count && baseline > 0}
-          onNext={() => go(index + 1)}
-          onSkip={() => go(null)}
-        />
-      )}
-    </Ctx.Provider>
+      <AnimatePresence>
+        {step && !step.done && (
+          <Coach
+            key="coach"
+            step={step.def}
+            ctx={ctx}
+            number={STEPS.findIndex((s) => s.id === step.def.id) + 1}
+            steps={steps}
+            onSkipStep={() => {
+              skipped.current.add(step.def.id)
+              goTo(nextMissing(step.def.id) ?? nextMissing())
+            }}
+            onSkip={stop}
+          />
+        )}
+        {finished && <Finished key="fim" onClose={() => setFinished(false)} />}
+      </AnimatePresence>
+    </TourContext.Provider>
   )
 }
 
@@ -211,34 +275,58 @@ function visibleTarget(name: string): HTMLElement | null {
   return null
 }
 
+const ROUTE_NAMES: Record<string, string> = {
+  '/faturas': 'Faturas',
+  '/pessoas': 'Pessoas',
+  '/perfil': 'Perfil',
+  '/carteira': 'Carteira',
+  '/': 'Início',
+}
+
 function Coach({
   step,
-  already,
-  onNext,
+  ctx,
+  number,
+  steps,
+  onSkipStep,
   onSkip,
 }: {
-  step: Step
-  already: boolean
-  onNext: () => void
+  step: StepDef
+  ctx: Ctx
+  number: number
+  steps: StepState[]
+  onSkipStep: () => void
   onSkip: () => void
 }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const reduce = useReducedMotion()
+  const target = step.target(ctx)
+  const route = step.route(ctx)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [vw, setVw] = useState(() => window.innerWidth)
   const [vh, setVh] = useState(() => window.innerHeight)
 
-  // acompanha o lugar do botão (rolagem, mudança de tela, janela)
+  // acompanha o lugar do botão (rolagem, troca de tela, janela)
   useEffect(() => {
     let raf = 0
     let last = 'inicio'
+    let scrolled = false
     const loop = () => {
       const open = !!document.querySelector('dialog[open]')
       setSheetOpen((o) => (o === open ? o : open))
-      const el = step.target ? visibleTarget(step.target) : null
+      const el = visibleTarget(target)
+      if (el && !scrolled) {
+        scrolled = true
+        const r0 = el.getBoundingClientRect()
+        if (r0.top < 80 || r0.bottom > window.innerHeight - 120)
+          el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+      }
       const r = el?.getBoundingClientRect() ?? null
-      const sig = r ? `${r.x}|${r.y}|${r.width}|${r.height}` : ''
+      const sig = r
+        ? `${Math.round(r.x)}|${Math.round(r.y)}|${Math.round(r.width)}|${Math.round(r.height)}`
+        : ''
       if (sig !== last) {
         last = sig
         setRect(r)
@@ -249,95 +337,106 @@ function Coach({
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [step.target, pathname])
+  }, [target, pathname, reduce])
 
   // com um formulário aberto, quem ajuda é a dica dentro dele
   if (sheetOpen) return null
 
-  const n = ACTION_STEPS.findIndex((s) => s.id === step.id)
   const pad = 8
-  const centered = !step.target || !rect
   const w = Math.min(360, vw - 32)
   let pos: React.CSSProperties
-  if (centered) pos = { left: (vw - w) / 2, top: Math.max(24, vh / 2 - 140) }
+  if (!rect) pos = { left: (vw - w) / 2, top: Math.max(24, vh / 2 - 150) }
   else {
     const below = rect.top + rect.height / 2 < vh / 2
     const left = Math.min(Math.max(16, rect.left + rect.width / 2 - w / 2), vw - w - 16)
     pos = below ? { left, top: rect.bottom + pad + 14 } : { left, bottom: vh - rect.top + pad + 14 }
   }
+  const spring = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 260, damping: 30 }
+  const wrongPage = !rect && route.split('?')[0] !== pathname
+  const pageName = ROUTE_NAMES[route] ?? (route.startsWith('/faturas') ? 'Faturas' : 'lá')
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[60]" aria-live="polite">
-      {centered ? (
-        <div key="dim" className="anim-page absolute inset-0 bg-black/60" />
-      ) : (
-        <div
-          key="spot"
-          className="absolute rounded-2xl transition-all duration-300 ease-out"
-          style={{
+    <motion.div
+      className="pointer-events-none fixed inset-0 z-[60]"
+      aria-live="polite"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      {rect ? (
+        <motion.div
+          className="absolute rounded-2xl"
+          initial={false}
+          animate={{
             left: rect.left - pad,
             top: rect.top - pad,
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
-            boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.55)',
           }}
+          transition={spring}
+          style={{ boxShadow: '0 0 0 9999px var(--scrim)' }}
         >
           <span
             className="absolute inset-0 rounded-2xl"
             style={{ animation: 'pulse-ring 1.4s ease-out infinite' }}
           />
-        </div>
+        </motion.div>
+      ) : (
+        <div className="absolute inset-0" style={{ background: 'var(--scrim)' }} />
       )}
-      <div
+      <motion.div
         role="dialog"
         aria-label={step.title}
-        className="bg-surface border-sep anim-pop pointer-events-auto absolute rounded-2xl border p-5 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.8)]"
+        key={step.id}
+        initial={reduce ? false : { opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={spring}
+        className="bg-surface border-sep pointer-events-auto absolute rounded-[22px] border p-5 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)]"
         style={{ ...pos, width: w }}
       >
         <div className="flex items-center justify-between gap-3">
           <span className="text-lime flex items-center gap-1.5 text-[12px] font-semibold">
             <Sparkles size={14} aria-hidden />
-            {n >= 0 ? `Passo ${n + 1} de ${ACTION_STEPS.length}` : 'Tutorial'}
+            Passo {number} de {STEPS.length}
           </span>
-          {n >= 0 && (
-            <span className="flex gap-1" aria-hidden>
-              {ACTION_STEPS.map((s, i) => (
-                <span
-                  key={s.id}
-                  className={cx(
-                    'h-1.5 rounded-full transition-all',
-                    i <= n ? 'bg-lime w-4' : 'bg-surface-3 w-1.5',
-                  )}
-                />
-              ))}
-            </span>
-          )}
+          <span className="flex gap-1" aria-hidden>
+            {steps.map((s, i) => (
+              <span
+                key={s.def.id}
+                className={cx(
+                  'h-1.5 rounded-full transition-all',
+                  i === number - 1
+                    ? 'bg-lime w-4'
+                    : s.done
+                      ? 'bg-lime w-1.5'
+                      : 'bg-surface-3 w-1.5',
+                )}
+              />
+            ))}
+          </span>
         </div>
         <h2 className="mt-2 text-[18px] leading-6 font-bold">{step.title}</h2>
         <p className="text-label-2 mt-1.5 text-[15px] leading-[21px]">{step.text}</p>
         <div className="mt-4 flex items-center justify-between gap-2">
-          {step.id === 'done' ? (
-            <span />
-          ) : (
+          <span className="flex gap-3">
             <button
               type="button"
               onClick={onSkip}
               className="text-label-2 hover:text-label py-2 text-[14px]"
             >
-              Pular tutorial
+              Sair do tutorial
             </button>
-          )}
-          {step.cta ? (
-            <Button variant="primary" size="sm" onClick={onNext}>
-              {step.cta}
-            </Button>
-          ) : !rect && step.route && pathname !== step.route ? (
-            <Button variant="primary" size="sm" onClick={() => navigate(step.route!)}>
-              Ir para {ROUTE_NAMES[step.route] ?? 'lá'}
-            </Button>
-          ) : already ? (
-            <Button variant="primary" size="sm" onClick={onNext}>
-              <Check size={15} aria-hidden /> Já tenho, próximo
+            <button
+              type="button"
+              onClick={onSkipStep}
+              className="text-label-2 hover:text-label py-2 text-[14px]"
+            >
+              Pular este
+            </button>
+          </span>
+          {wrongPage ? (
+            <Button variant="primary" size="sm" onClick={() => navigate(route)}>
+              Ir para {pageName}
             </Button>
           ) : (
             <span className="text-label-3 text-[13px]">
@@ -345,8 +444,68 @@ function Coach({
             </span>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+function Finished({ onClose }: { onClose: () => void }) {
+  const { steps, doneCount } = useTour()
+  const { settings } = useStore()
+  const first = (settings.myName || '').split(' ')[0]
+  return (
+    <motion.div
+      className="fixed inset-0 z-[60] grid place-items-center p-6"
+      style={{ background: 'var(--scrim)' }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <motion.div
+        role="dialog"
+        aria-label="Tutorial concluído"
+        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+        className="bg-surface border-sep w-full max-w-[380px] rounded-[26px] border p-6"
+      >
+        <span className="bg-lime text-on-lime grid size-14 place-items-center rounded-[18px]">
+          <Check size={28} strokeWidth={3} aria-hidden />
+        </span>
+        <h2 className="mt-4 text-[24px] leading-7 font-bold">
+          {doneCount === STEPS.length
+            ? `Tudo pronto${first ? `, ${first}` : ''}.`
+            : 'Tutorial encerrado.'}
+        </h2>
+        <p className="text-label-2 mt-2 text-[15px] leading-[21px]">
+          {doneCount === STEPS.length
+            ? 'Sempre que comprar, toque no + e escolha de quem é o gasto.'
+            : 'O que ficou faltando continua nos Primeiros passos do Início.'}
+        </p>
+        <ul className="mt-4 space-y-2">
+          {steps.map((s) => (
+            <li key={s.def.id} className="flex items-center gap-2.5 text-[15px]">
+              <span
+                className={cx(
+                  'grid size-5 place-items-center rounded-full',
+                  s.done ? 'bg-lime text-on-lime' : 'bg-surface-3 text-label-3',
+                )}
+              >
+                {s.done ? (
+                  <Check size={12} strokeWidth={3.5} aria-hidden />
+                ) : (
+                  <X size={11} strokeWidth={3} aria-hidden />
+                )}
+              </span>
+              <span className={s.done ? '' : 'text-label-2'}>{s.def.label}</span>
+            </li>
+          ))}
+        </ul>
+        <Button variant="primary" size="lg" className="mt-6" onClick={onClose}>
+          Ir para o app
+        </Button>
+      </motion.div>
+    </motion.div>
   )
 }
 

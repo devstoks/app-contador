@@ -3,12 +3,13 @@ import { monthLong, monthShort, type MonthKey } from '@/lib/dates'
 import { installmentLabel } from './schedule'
 import type { PersonSummary } from './ledger'
 import type { Settings } from './types'
+import { mainPix } from '@/db/settings'
 
 /** Mensagem de cobrança pronta para mandar no WhatsApp. */
 export function chargeMessage(
   s: PersonSummary,
   month: MonthKey,
-  settings: Pick<Settings, 'pixKey' | 'myName'>,
+  settings: Pick<Settings, 'pixKey' | 'myName'> & Partial<Pick<Settings, 'pixKeys'>>,
 ): string {
   const first = s.person.name.split(' ')[0]
   const lines: string[] = [`Oi, ${first}! Segue o resumo de ${monthLong(month)}:`, '']
@@ -37,7 +38,8 @@ export function chargeMessage(
   else if (s.carry < 0 && s.monthLines.length) lines.push(`Já pago / crédito: −${brl(-s.carry)}`)
   if (s.balance > 0) {
     lines.push(`*Total para acertar: ${brl(s.balance)}*`)
-    if (settings.pixKey) lines.push('', `Pix: ${settings.pixKey}`)
+    const pix = mainPix({ pixKeys: settings.pixKeys ?? [], pixKey: settings.pixKey })
+    if (pix) lines.push('', `Pix${pix.bank ? ` (${pix.bank})` : ''}: ${pix.value}`)
   } else if (s.balance < 0) {
     lines.push(`Pelas minhas contas eu te devo ${brl(-s.balance)}.`)
   } else {

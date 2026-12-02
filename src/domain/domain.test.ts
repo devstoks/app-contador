@@ -411,3 +411,27 @@ describe('cofrinhos', () => {
     expect(cashTotal(d)).toBe(65000)
   })
 })
+
+describe('ajustes que chegam da nuvem', () => {
+  it('aceita chaves Pix válidas e ignora lixo campo a campo', async () => {
+    const { sanitizeSettings, mainPix } = await import('@/db/settings')
+    const { DEFAULT_SETTINGS } = await import('./types')
+    const cur = { ...DEFAULT_SETTINGS, myName: 'Matheus' }
+    const s = sanitizeSettings(
+      {
+        myName: 42,
+        role: 'Dev',
+        theme: 'neon',
+        pixKeys: [{ id: 'a', bank: 'Nubank', kind: 'email', value: 'm@x.com', main: false }],
+        tourSeen: 3,
+      },
+      cur,
+    )
+    expect(s.myName).toBe('Matheus')
+    expect(s.role).toBe('Dev')
+    expect(s.theme).toBe('dark')
+    expect(s.tourSeen).toBe(3)
+    expect(mainPix(s)?.value).toBe('m@x.com')
+    expect(mainPix({ pixKeys: [], pixKey: 'antiga' })?.value).toBe('antiga')
+  })
+})

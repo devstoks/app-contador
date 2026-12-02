@@ -26,7 +26,42 @@
   --red: #ff453a;
   --red-soft: rgb(255 69 58 / 0.14);
 
-  /* folha branca */
+  /* cartões de conteúdo (antes era uma folha branca; no escuro viram cartões cinza) */
+  --paper: #1c1c1e;
+  --ink: #f5f5f7;
+  --ink-2: #98989f;
+  --ink-3: #6e6e73;
+  --paper-sep: #38383a;
+  --fill: #2c2c2e;
+  --green-ink: #b8f36a;
+  --green-fill: rgb(184 243 106 / 0.14);
+  --orange-ink: #ffb340;
+  --red-ink: #ff6b61;
+  --link: #b8f36a;
+  --lavender-ink: #c9c7ff;
+  --lavender-fill: rgb(169 166 248 / 0.18);
+  --white: #ffffff;
+  --tile: #ffffff;
+  --on-tile: #0a0a0a;
+  --bar: #1c1c1e;
+  --tile-accent: #1f7a3e;
+  --seg: #636366;
+
+  --scrim: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+
+/* Modo claro: o verde-limão e o lilás continuam os mesmos */
+:root[data-theme='light'] {
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --surface-3: #e5e5ea;
+  --sep: #e5e5ea;
+  --label: #0a0a0a;
+  --label-2: #6c6c70;
+  --label-3: #8e8e93;
+  --lime-soft: rgb(120 170 40 / 0.14);
   --paper: #ffffff;
   --ink: #0a0a0a;
   --ink-2: #6c6c70;
@@ -40,9 +75,23 @@
   --link: #3f6e06;
   --lavender-ink: #4b47b8;
   --lavender-fill: #eeedfe;
-
-  --scrim: rgb(0 0 0 / 0.55);
-  color-scheme: dark;
+  --tile: #0a0a0a;
+  --on-tile: #ffffff;
+  --bar: #ffffff;
+  --tile-accent: #b8f36a;
+  --seg: #ffffff;
+  --scrim: rgb(0 0 0 / 0.35);
+  color-scheme: light;
+}
+/* texto verde/lilás precisa de mais contraste no fundo claro */
+:root[data-theme='light'] .text-lime {
+  color: #3f6e06;
+}
+:root[data-theme='light'] .text-lavender {
+  color: #4b47b8;
+}
+:root[data-theme='light'] input[type='date'].field {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -78,6 +127,9 @@
   --color-link: var(--link);
   --color-lavender-ink: var(--lavender-ink);
   --color-lavender-fill: var(--lavender-fill);
+  --color-tile: var(--tile);
+  --color-on-tile: var(--on-tile);
+  --color-bar: var(--bar);
 }
 
 @layer base {

@@ -130,12 +130,39 @@ export interface InvoicePayment extends BaseRecord {
   date: DateKey
 }
 
+export type PixKind = 'celular' | 'email' | 'cpf' | 'cnpj' | 'aleatoria'
+
+/** Uma chave Pix: dá para ter várias, em bancos diferentes. */
+export interface PixKey {
+  id: string
+  bank: string
+  kind: PixKind
+  value: string
+  /** A que vai junto na cobrança. */
+  main: boolean
+}
+
+export type WorkKind = 'clt' | 'self' | 'none' | ''
+export type CardsMode = 'lend' | 'borrow' | 'both' | 'none' | ''
+export type Theme = 'dark' | 'light' | 'auto'
+
 export interface Settings {
   myName: string
+  /** Chave Pix antiga (uma só). Hoje a cobrança usa a principal de `pixKeys`. */
   pixKey: string
   lastBackupAt: number | null
   /** Foto de perfil (pequena, em data URL) ou vazio. */
   photo: string
+  /** Cargo / o que faz. */
+  role: string
+  work: WorkKind
+  cardsMode: CardsMode
+  theme: Theme
+  pixKeys: PixKey[]
+  /** Já respondeu as perguntas da primeira vez. */
+  onboarded: boolean
+  /** Versão do tutorial que a pessoa já viu (0 = nunca). */
+  tourSeen: number
   /** Para a sincronização saber qual versão é a mais nova. */
   updatedAt: number
 }
@@ -145,6 +172,13 @@ export const DEFAULT_SETTINGS: Settings = {
   pixKey: '',
   lastBackupAt: null,
   photo: '',
+  role: '',
+  work: '',
+  cardsMode: '',
+  theme: 'dark',
+  pixKeys: [],
+  onboarded: false,
+  tourSeen: 0,
   updatedAt: 0,
 }
 

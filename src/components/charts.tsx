@@ -89,7 +89,7 @@ export function CycleBars({
           >
             {on && (
               <span
-                className="num text-ink absolute rounded-full bg-[#F5F5F7] px-[7px] py-[2px] text-[12px] font-semibold whitespace-nowrap"
+                className="num bg-label text-bg absolute rounded-full px-[7px] py-[2px] text-[12px] font-semibold whitespace-nowrap"
                 style={{ bottom: h + 30 }}
               >
                 {brl(d.value).replace(/,\d\d$/, '')}

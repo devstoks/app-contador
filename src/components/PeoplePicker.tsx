@@ -46,7 +46,7 @@ export function PeoplePicker({
         onClick={() => onToggle(id)}
         className={cx(
           'flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 pl-1.5 text-[15px] font-semibold transition',
-          on ? 'text-ink bg-[#F5F5F7]' : 'bg-surface-2 text-[#D1D1D6] active:bg-surface-3',
+          on ? 'bg-label text-bg' : 'bg-surface-2 text-label-2 active:bg-surface-3',
         )}
       >
         {avatar}

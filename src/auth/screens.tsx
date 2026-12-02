@@ -1,3 +1,4 @@
+import { LoadingScreen } from '@/components/Splash'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Eye, EyeOff, Mail } from 'lucide-react'
 import { Avatar, Button, ErrorNote, cx } from '@/components/ui'
@@ -754,9 +755,5 @@ export function UnlockScreen({
 }
 
 export function BootScreen() {
-  return (
-    <main className="grid min-h-dvh place-items-center" aria-busy="true">
-      <span className="bg-lime size-3 animate-pulse rounded-full" />
-    </main>
-  )
+  return <LoadingScreen />
 }

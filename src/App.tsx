@@ -9,15 +9,24 @@ import { EntrySheet } from '@/components/EntrySheet'
 import { Toasts } from '@/components/Toasts'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import Home from '@/pages/Home'
+import { Loader, Splash } from '@/components/Splash'
+import { Onboarding } from '@/onboarding/Onboarding'
+
+function PageLoader() {
+  return (
+    <div className="grid min-h-[60dvh] place-items-center">
+      <Loader />
+    </div>
+  )
+}
 
 const Invoices = lazy(() => import('@/pages/Invoices'))
-const InvoiceDetail = lazy(() =>
-  import('@/pages/Invoices').then((m) => ({ default: m.InvoiceDetail })),
-)
 const People = lazy(() => import('@/pages/People'))
 const PersonDetail = lazy(() => import('@/pages/People').then((m) => ({ default: m.PersonDetail })))
 const Spending = lazy(() => import('@/pages/Spending'))
 const Me = lazy(() => import('@/pages/Me'))
+const MeDetail = lazy(() => import('@/pages/MeDetail'))
+const Salary = lazy(() => import('@/pages/Salary'))
 const Wallet = lazy(() => import('@/pages/Wallet'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Profile = lazy(() => import('@/pages/Profile'))
@@ -84,17 +93,20 @@ function AccountApp() {
         <MovedNotice />
         <RememberPhoto />
         <TourProvider>
+          <Onboarding />
           <Shell>
             <RouteBoundary>
-              <Suspense fallback={null}>
+              <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/" element={<Home />} />
                   <Route path="/faturas" element={<Invoices />} />
-                  <Route path="/faturas/:id" element={<InvoiceDetail />} />
+                  <Route path="/faturas/:id" element={<Invoices />} />
                   <Route path="/pessoas" element={<People />} />
                   <Route path="/pessoas/:id" element={<PersonDetail />} />
                   <Route path="/gastos" element={<Spending />} />
                   <Route path="/eu" element={<Me />} />
+                  <Route path="/eu/salario" element={<Salary />} />
+                  <Route path="/eu/:block" element={<MeDetail />} />
                   <Route path="/carteira" element={<Wallet />} />
                   <Route path="/perfil" element={<Profile />} />
                   <Route path="/ajustes" element={<Settings />} />
@@ -116,8 +128,10 @@ function AccountApp() {
 
 export default function App() {
   return (
-    <AuthGate>
-      <AccountApp />
-    </AuthGate>
+    <Splash>
+      <AuthGate>
+        <AccountApp />
+      </AuthGate>
+    </Splash>
   )
 }

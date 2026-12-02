@@ -154,7 +154,7 @@ function CategoryStrip({
           onClick={() => onChange(c)}
           className={cx(
             'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition',
-            value === c ? 'text-ink bg-[#F5F5F7]' : 'bg-surface-2 text-label-2',
+            value === c ? 'bg-label text-bg' : 'bg-surface-2 text-label-2',
           )}
         >
           <CategoryIcon category={c} size={15} /> {c}
@@ -448,7 +448,7 @@ function ExpenseForm({ req }: { req: Extract<EntryRequest, { kind: 'expense' }> 
         void submit()
       }}
     >
-      <TourHint step="expense">
+      <TourHint step="gasto">
         Digite o valor, escolha o cartão e, em <b>De quem é o gasto</b>, toque na pessoa. O aviso
         verde no fim mostra em qual fatura cai e quanto ela passa a te dever. Depois,{' '}
         <b>Salvar gasto</b>.
