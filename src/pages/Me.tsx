@@ -152,6 +152,8 @@ export default function Me() {
     .map((p) => ({ person: p, amount: personView(data, p.id, focus, index)?.overpaid ?? 0 }))
     .filter((x) => x.amount > 0)
   const back = moves.filter((m) => m.dir === 'back')
+  // o que sobra do mês: entradas menos a sua parte dos gastos
+  const left = entrou - s.myCost
   const backTotal = sumCents(back.map((m) => m.amount))
   const saiu = sumCents(moves.filter((m) => m.dir === 'out').map((m) => m.amount))
 
@@ -192,30 +194,75 @@ export default function Me() {
         ))}
       </div>
 
-      <p className="text-label-2 mt-5 text-[15px]">Seus gastos no ciclo de {monthName(month)}</p>
-      <BigAmount value={s.myCost} size={44} />
+      <p className="text-label-2 mt-5 text-[15px]">
+        {left >= 0 ? (past ? 'Sobrou' : 'Vai sobrar') : past ? 'Faltou' : 'Vai faltar'} em{' '}
+        {monthName(month)}
+      </p>
+      <div className={cx(left < 0 && 'text-red')}>
+        <BigAmount value={Math.abs(left)} size={48} />
+      </div>
       <p className="text-label-2 mt-0.5 text-[13px]">
-        {s.othersInMonth > 0
-          ? `Fora ${brl(s.othersInMonth)} que são de outras pessoas e voltam para você.`
-          : 'Nada de outras pessoas neste ciclo.'}
+        {left >= 0
+          ? 'Depois de pagar a sua parte das faturas e dos gastos do mês.'
+          : 'Sua parte dos gastos passou do que entrou.'}
       </p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="bg-surface mt-4 rounded-[20px] px-4 py-1" aria-label="Conta do mês">
+        <div className="border-sep flex items-center gap-3 border-b py-3">
+          <span
+            className="bg-lime text-on-lime grid size-7 shrink-0 place-items-center rounded-full"
+            aria-hidden
+          >
+            <ArrowDownLeft size={16} strokeWidth={2.4} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px]">Entrou</span>
+            <span className="text-label-2 block truncate text-[12px]">
+              {s.incomes.length} {s.incomes.length === 1 ? 'entrada' : 'entradas'}
+              {profit > 0 ? `, ${brl(profit)} de lucro` : ''}
+            </span>
+          </span>
+          <span className="num text-lime text-[16px] font-semibold whitespace-nowrap">
+            + {brl(entrou)}
+          </span>
+        </div>
+        <div className="border-sep flex items-center gap-3 border-b py-3">
+          <span
+            className="bg-lavender text-ink grid size-7 shrink-0 place-items-center rounded-full"
+            aria-hidden
+          >
+            <ArrowUpRight size={16} strokeWidth={2.4} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px]">Sua parte dos gastos</span>
+            <span className="text-label-2 block truncate text-[12px]">
+              {s.othersInMonth > 0
+                ? `sem os ${brl(s.othersInMonth)} dos outros`
+                : 'faturas, Pix, débito e dinheiro'}
+            </span>
+          </span>
+          <span className="num text-[16px] font-semibold whitespace-nowrap">− {brl(s.myCost)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 py-3">
+          <span className="text-[15px] font-semibold">{left >= 0 ? 'Sobra' : 'Falta'}</span>
+          <span
+            className={cx('num text-[17px] font-bold whitespace-nowrap', left < 0 && 'text-red')}
+          >
+            {left < 0 ? '− ' : ''}
+            {brl(Math.abs(left))}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <Tile
-          sub={profit > 0 ? `${brl(profit).replace(/,\d\d$/, '')} de lucro` : undefined}
-          label="Entrou"
-          value={entrou}
-          icon={<ArrowDownLeft size={16} strokeWidth={2.4} />}
-          tone="lime"
-        />
-        <Tile
-          label="Saiu"
+          label="Já saiu do bolso"
           value={saiu}
           icon={<ArrowUpRight size={16} strokeWidth={2.4} />}
           tone="lavender"
         />
         <Tile
-          label="Vai sair"
+          label="Ainda vai sair"
           value={vaiSair}
           icon={<Clock size={16} strokeWidth={2.4} />}
           tone="dark"
@@ -223,10 +270,11 @@ export default function Me() {
         />
       </div>
       <p className="text-label-3 mt-2 text-[12px] leading-4">
-        Entrou = as entradas que você lançou e o lucro de quem mandou a mais (o que te pagaram de
-        volta não conta). Saiu = faturas pagas, acertos que você fez e gastos no Pix, débito ou
-        dinheiro.
-        {month === focus ? ' Vai sair = faturas em aberto e o que você deve a alguém.' : ''}
+        Entrou conta suas entradas e o lucro de quem mandou a mais; o que te pagaram de volta não
+        conta. Já saiu = faturas pagas, acertos que você fez e Pix, débito ou dinheiro.
+        {month === focus
+          ? ' Ainda vai sair = faturas em aberto e o que você deve a alguém.'
+          : ''}
       </p>
 
       <div className="mt-5">
