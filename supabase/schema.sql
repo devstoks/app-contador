@@ -174,3 +174,41 @@ end;
 $function$;
 revoke execute on function public.admin_stats() from public, anon;
 grant execute on function public.admin_stats() to authenticated;
+
+-- lista de contas para o painel do dev: nome, foto e uso (só a conta do dev)
+create or replace function public.admin_users()
+ returns jsonb language plpgsql stable security definer set search_path to ''
+as $function$
+declare
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  if auth.uid() is distinct from '33e38ccf-987d-493d-ac33-4890c67589d2'::uuid then
+    raise exception 'acesso negado' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(row order by (row->>'last_seen') desc nulls last, (row->>'created_at') desc)
+    from (
+      select jsonb_build_object(
+        'id', u.id,
+        'email', u.email,
+        'name', coalesce(nullif(trim(s.data->>'myName'), ''), nullif(trim(u.raw_user_meta_data->>'name'), ''), split_part(u.email, '@', 1)),
+        'photo', nullif(s.data->>'photo', ''),
+        'role', nullif(trim(s.data->>'role'), ''),
+        'created_at', u.created_at,
+        'last_seen', a.last_seen,
+        'seconds_7d', coalesce(a.seconds_7d, 0),
+        'records', (select count(*) from public.records r where r.user_id = u.id and r.deleted_at is null and r.kind <> 'settings')
+      ) as row
+      from auth.users u
+      left join public.records s on s.user_id = u.id and s.kind = 'settings' and s.id = 'settings' and s.deleted_at is null
+      left join lateral (
+        select max(x.last_seen) as last_seen,
+               sum(x.seconds) filter (where x.day > today - 7) as seconds_7d
+        from public.activity x where x.user_id = u.id
+      ) a on true
+    ) t
+  ), '[]'::jsonb);
+end;
+$function$;
+revoke execute on function public.admin_users() from public, anon;
+grant execute on function public.admin_users() to authenticated;

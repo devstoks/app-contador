@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
-import { RefreshCw, ShieldCheck } from 'lucide-react'
+import { RefreshCw, Search, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/auth/AuthGate'
 import { isAdmin } from '@/app/admin'
 import { supabase } from '@/sync/supabase'
 import { Rise, SectionTitle, TopBar } from '@/components/Shell'
 import { Loader } from '@/components/Splash'
-import { cx } from '@/components/ui'
+import { Avatar, cx } from '@/components/ui'
+import { PERSON_COLORS } from '@/domain/categories'
 
 interface DayStat {
   day: string
@@ -33,6 +34,18 @@ interface Stats {
   avg_session_seconds_7d: number
   by_day: DayStat[]
   records: Record<string, number>
+}
+
+interface UserRow {
+  id: string
+  email: string
+  name: string
+  photo: string | null
+  role: string | null
+  created_at: string
+  last_seen: string | null
+  seconds_7d: number
+  records: number
 }
 
 const RECORD_LABELS: [string, string][] = [
@@ -62,14 +75,19 @@ const n = (v: number) => v.toLocaleString('pt-BR')
 export default function Admin() {
   const { account } = useAuth()
   const [stats, setStats] = useState<Stats | null>(null)
+  const [users, setUsers] = useState<UserRow[]>([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
-    const { data, error: e } = await supabase.rpc('admin_stats')
+    const [{ data, error: e }, list] = await Promise.all([
+      supabase.rpc('admin_stats'),
+      supabase.rpc('admin_users'),
+    ])
     setLoading(false)
+    if (!list.error) setUsers((list.data ?? []) as UserRow[])
     if (e) {
       setError(
         e.code === '42501'
@@ -223,6 +241,10 @@ export default function Admin() {
           </div>
 
           <Rise i={5}>
+            <Accounts users={users} now={Date.parse(stats.generated_at)} />
+          </Rise>
+
+          <Rise i={6}>
             <SectionTitle>O que já foi lançado (todo mundo)</SectionTitle>
             <div className="bg-surface grid grid-cols-2 rounded-[24px] px-4 py-1 sm:grid-cols-4">
               {RECORD_LABELS.map(([k, label]) => (
@@ -310,5 +332,114 @@ function Bars({
         <span>hoje</span>
       </div>
     </div>
+  )
+}
+
+/** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias", "12 de out" */
+function ago(iso: string | null, now: number): string {
+  if (!iso) return 'sem registro'
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000)
+  if (min < 2) return 'agora'
+  if (min < 60) return `há ${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.floor(h / 24)
+  if (d === 1) return 'ontem'
+  if (d < 30) return `há ${d} dias`
+  return new Date(iso)
+    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+    .replace('.', '')
+}
+
+const colorFor = (id: string) => {
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return PERSON_COLORS[h % PERSON_COLORS.length] ?? '#B8F36A'
+}
+
+/** Todas as contas: foto, nome, e-mail e quando usou pela última vez. */
+function Accounts({ users, now }: { users: UserRow[]; now: number }) {
+  const [q, setQ] = useState('')
+  const term = q.trim().toLowerCase()
+  const shown = term
+    ? users.filter(
+        (u) => u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term),
+      )
+    : users
+  return (
+    <>
+      <SectionTitle>
+        Contas <span className="text-label-2 font-normal">({n(users.length)})</span>
+      </SectionTitle>
+      <label className="bg-surface mb-2.5 flex h-11 items-center gap-2 rounded-[14px] px-3.5">
+        <Search size={17} className="text-label-2" aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Buscar por nome ou e-mail"
+          aria-label="Buscar conta"
+          className="placeholder:text-label-3 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+        />
+      </label>
+      <ul className="bg-surface divide-surface-2 divide-y overflow-hidden rounded-[24px] lg:grid lg:grid-cols-2 lg:divide-y-0">
+        {shown.map((u) => {
+          const online = !!u.last_seen && now - new Date(u.last_seen).getTime() < 120_000
+          const since = new Date(u.created_at).toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: '2-digit',
+          })
+          return (
+            <li
+              key={u.id}
+              className="lg:border-surface-2 flex items-center gap-3 px-4 py-3 lg:border-b"
+            >
+              <span className="relative">
+                <Avatar
+                  name={u.name}
+                  color={colorFor(u.id)}
+                  photo={u.photo ?? undefined}
+                  size={46}
+                />
+                {online && (
+                  <span
+                    title="Usando agora"
+                    className="bg-lime border-surface absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2"
+                  />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[16px]">{u.name}</b>
+                <span className="text-label-2 block truncate text-[13px]">{u.email}</span>
+                <span className="text-label-3 block truncate text-[12px]">
+                  {u.role ? `${u.role}, ` : ''}desde {since}, {n(u.records)}{' '}
+                  {u.records === 1 ? 'lançamento' : 'lançamentos'}
+                </span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span
+                  className={cx(
+                    'block text-[13px] font-semibold',
+                    online ? 'text-lime' : 'text-label-2',
+                  )}
+                >
+                  {online ? 'usando agora' : ago(u.last_seen, now)}
+                </span>
+                {u.seconds_7d > 0 && (
+                  <span className="text-label-3 block text-[12px]">
+                    {duration(u.seconds_7d)} na semana
+                  </span>
+                )}
+              </span>
+            </li>
+          )
+        })}
+        {shown.length === 0 && (
+          <li className="text-label-2 px-4 py-6 text-center text-[15px] lg:col-span-2">
+            {users.length ? 'Nenhuma conta com esse nome ou e-mail.' : 'Carregando contas…'}
+          </li>
+        )}
+      </ul>
+    </>
   )
 }
